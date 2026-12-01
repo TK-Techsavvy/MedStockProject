@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
     Outlet,
@@ -5,6 +6,7 @@ import {
 } from "react-router-dom";
 
 import Sidebar from "../components/Sidebar";
+import Footer from "../components/Footer";
 import { useAuth } from "../context/AuthContext";
 
 
@@ -73,7 +75,18 @@ const Root = () => {
 
             <main className="ml-[230px] min-h-screen">
 
-                <Outlet />
+                <div className="min-h-screen px-6 py-5">
+
+                    {/* PAGE CONTENT */}
+
+                    <Outlet />
+
+
+                    {/* SHARED FOOTER */}
+
+                    <Footer />
+
+                </div>
 
             </main>
 
@@ -84,3 +97,4 @@ const Root = () => {
 
 
 export default Root;
+

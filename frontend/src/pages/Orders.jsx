@@ -1,7 +1,13 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-
-const API_URL = "http://localhost:5000/api";
+import React, {
+    useEffect,
+    useMemo,
+    useState,
+} from "react";
+import {
+    useLocation,
+    useNavigate,
+} from "react-router-dom";
+import { apiFetch } from "../utils/api";
 
 const Orders = () => {
     const location = useLocation();
@@ -18,12 +24,22 @@ const Orders = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
+    const [showReturnForm, setShowReturnForm] =
+        useState(false);
+    const [returnType, setReturnType] =
+        useState("Return");
+    const [returnReason, setReturnReason] =
+        useState("");
+    const [returnItems, setReturnItems] =
+        useState([]);
+
     // =========================================================
     // PANELS
     // =========================================================
 
     const [showForm, setShowForm] = useState(false);
-    const [selectedOrder, setSelectedOrder] = useState(null);
+    const [selectedOrder, setSelectedOrder] =
+        useState(null);
     const [selectedOrderDetails, setSelectedOrderDetails] =
         useState(null);
 
@@ -32,8 +48,10 @@ const Orders = () => {
     // =========================================================
 
     const [search, setSearch] = useState("");
-    const [statusFilter, setStatusFilter] = useState("");
-    const [supplierFilter, setSupplierFilter] = useState("");
+    const [statusFilter, setStatusFilter] =
+        useState("");
+    const [supplierFilter, setSupplierFilter] =
+        useState("");
 
     // =========================================================
     // ORDER FORM
@@ -54,117 +72,10 @@ const Orders = () => {
     // PAGINATION
     // =========================================================
 
-    const [currentPage, setCurrentPage] = useState(1);
+    const [currentPage, setCurrentPage] =
+        useState(1);
+
     const itemsPerPage = 5;
-
-    // =========================================================
-    // FETCH ORDERS
-    // =========================================================
-
-    const fetchOrders = async () => {
-        try {
-            setLoading(true);
-
-            const response = await fetch(
-                `${API_URL}/orders`
-            );
-
-            if (!response.ok) {
-                throw new Error("Failed to fetch orders");
-            }
-
-            const data = await response.json();
-
-            setOrders(
-                Array.isArray(data)
-                    ? data
-                    : data.orders || []
-            );
-        } catch (error) {
-            console.error(
-                "Error fetching orders:",
-                error
-            );
-
-            alert(
-                "Unable to load orders. Please make sure the backend is running."
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    // =========================================================
-    // FETCH SUPPLIERS
-    // =========================================================
-
-    const fetchSuppliers = async () => {
-        try {
-            const response = await fetch(
-                `${API_URL}/medicine/suppliers`
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    "Failed to fetch suppliers"
-                );
-            }
-
-            const data = await response.json();
-
-            setSuppliers(
-                Array.isArray(data)
-                    ? data
-                    : data.suppliers || []
-            );
-        } catch (error) {
-            console.error(
-                "Error fetching suppliers:",
-                error
-            );
-        }
-    };
-
-    // =========================================================
-    // FETCH MEDICINES
-    // =========================================================
-
-    const fetchMedicines = async () => {
-        try {
-            const response = await fetch(
-                `${API_URL}/medicine`
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    "Failed to fetch medicines"
-                );
-            }
-
-            const data = await response.json();
-
-            setMedicines(
-                Array.isArray(data)
-                    ? data
-                    : data.medicines || []
-            );
-        } catch (error) {
-            console.error(
-                "Error fetching medicines:",
-                error
-            );
-        }
-    };
-
-    // =========================================================
-    // INITIAL LOAD
-    // =========================================================
-
-    useEffect(() => {
-        fetchOrders();
-        fetchSuppliers();
-        fetchMedicines();
-    }, []);
 
     // =========================================================
     // GET LOGGED-IN USER
@@ -198,13 +109,123 @@ const Orders = () => {
     };
 
     // =========================================================
+    // FETCH ORDERS
+    // =========================================================
+
+    const fetchOrders = async () => {
+        try {
+            setLoading(true);
+
+            const data =
+                await apiFetch("/orders");
+
+            setOrders(
+                Array.isArray(data)
+                    ? data
+                    : Array.isArray(data?.orders)
+                        ? data.orders
+                        : []
+            );
+        } catch (error) {
+            console.error(
+                "Error fetching orders:",
+                error
+            );
+
+            alert(
+                error?.message ||
+                "Unable to load orders. Please make sure the backend is running."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // =========================================================
+    // FETCH SUPPLIERS
+    //
+    // IMPORTANT:
+    // Backend route is /api/suppliers
+    // NOT /api/medicine/suppliers
+    // =========================================================
+
+    const fetchSuppliers = async () => {
+        try {
+            const data =
+                await apiFetch("/suppliers");
+
+            const supplierList =
+                Array.isArray(data)
+                    ? data
+                    : Array.isArray(
+                        data?.suppliers
+                    )
+                        ? data.suppliers
+                        : [];
+
+            console.log(
+                "Suppliers loaded:",
+                supplierList
+            );
+
+            setSuppliers(supplierList);
+        } catch (error) {
+            console.error(
+                "Error fetching suppliers:",
+                error
+            );
+
+            setSuppliers([]);
+        }
+    };
+
+    // =========================================================
+    // FETCH MEDICINES
+    // =========================================================
+
+    const fetchMedicines = async () => {
+        try {
+            const data =
+                await apiFetch("/medicine");
+
+            setMedicines(
+                Array.isArray(data)
+                    ? data
+                    : Array.isArray(
+                        data?.medicines
+                    )
+                        ? data.medicines
+                        : []
+            );
+        } catch (error) {
+            console.error(
+                "Error fetching medicines:",
+                error
+            );
+
+            setMedicines([]);
+        }
+    };
+
+    // =========================================================
+    // INITIAL LOAD
+    // =========================================================
+
+    useEffect(() => {
+        fetchOrders();
+        fetchSuppliers();
+        fetchMedicines();
+    }, []);
+
+    // =========================================================
     // GENERATE ORDER NUMBER
     // =========================================================
 
     const generateOrderNumber = () => {
         const now = new Date();
 
-        const year = now.getFullYear();
+        const year =
+            now.getFullYear();
 
         const month = String(
             now.getMonth() + 1
@@ -214,9 +235,11 @@ const Orders = () => {
             now.getDate()
         ).padStart(2, "0");
 
-        const random = Math.floor(
-            1000 + Math.random() * 9000
-        );
+        const random =
+            Math.floor(
+                1000 +
+                Math.random() * 9000
+            );
 
         return `PO-${year}${month}${day}-${random}`;
     };
@@ -228,7 +251,8 @@ const Orders = () => {
     const getToday = () => {
         const date = new Date();
 
-        const year = date.getFullYear();
+        const year =
+            date.getFullYear();
 
         const month = String(
             date.getMonth() + 1
@@ -248,8 +272,10 @@ const Orders = () => {
     const resetForm = () => {
         setForm({
             supplier_id: "",
-            ordered_by: getLoggedInUserId(),
-            order_number: generateOrderNumber(),
+            ordered_by:
+                getLoggedInUserId(),
+            order_number:
+                generateOrderNumber(),
             order_date: getToday(),
             expected_delivery: "",
             notes: "",
@@ -264,6 +290,7 @@ const Orders = () => {
 
     const handleAddOrder = () => {
         setSelectedOrder(null);
+        setSelectedOrderDetails(null);
 
         resetForm();
 
@@ -271,8 +298,7 @@ const Orders = () => {
     };
 
     // =========================================================
-    // IMPORTANT:
-    // OPEN ORDER FORM FROM MEDICINE RESTOCK BUTTON
+    // OPEN FROM MEDICINE RESTOCK
     // =========================================================
 
     useEffect(() => {
@@ -295,8 +321,10 @@ const Orders = () => {
         );
 
         const existingItem = {
-            purchase_order_item_id: null,
-            medicine_id: medicineId,
+            purchase_order_item_id:
+                null,
+            medicine_id:
+                medicineId,
             medicine_name:
                 restockMedicine.medicine_name ||
                 "Selected Medicine",
@@ -308,8 +336,10 @@ const Orders = () => {
 
         setForm({
             supplier_id: supplierId,
-            ordered_by: getLoggedInUserId(),
-            order_number: generateOrderNumber(),
+            ordered_by:
+                getLoggedInUserId(),
+            order_number:
+                generateOrderNumber(),
             order_date: getToday(),
             expected_delivery: "",
             notes: `Restock request for ${
@@ -321,17 +351,19 @@ const Orders = () => {
         setItems([existingItem]);
 
         setSelectedOrder(null);
+        setSelectedOrderDetails(null);
 
         setShowForm(true);
 
-        // Clear the navigation state so refreshing
-        // the Orders page does not create another
-        // restock form.
         navigate(location.pathname, {
             replace: true,
             state: {},
         });
-    }, [location.state]);
+    }, [
+        location.state,
+        location.pathname,
+        navigate,
+    ]);
 
     // =========================================================
     // FORM CHANGE
@@ -350,14 +382,15 @@ const Orders = () => {
     };
 
     // =========================================================
-    // ADD MEDICINE TO ORDER
+    // ADD MEDICINE
     // =========================================================
 
     const handleAddItem = () => {
         setItems((previous) => [
             ...previous,
             {
-                purchase_order_item_id: null,
+                purchase_order_item_id:
+                    null,
                 medicine_id: "",
                 medicine_name: "",
                 quantity: 1,
@@ -378,72 +411,98 @@ const Orders = () => {
         value
     ) => {
         setItems((previous) => {
-            const updated = [...previous];
+            const updated = [
+                ...previous,
+            ];
 
             const item = {
                 ...updated[index],
             };
 
-            if (field === "medicine_id") {
+            if (
+                field ===
+                "medicine_id"
+            ) {
                 const medicine =
                     medicines.find(
                         (med) =>
                             String(
                                 med.medicine_id
-                            ) === String(value)
+                            ) ===
+                            String(value)
                     );
 
-                item.medicine_id = value;
+                item.medicine_id =
+                    value;
 
                 item.medicine_name =
                     medicine?.medicine_name ||
                     "";
 
-                item.unit_price = Number(
-                    medicine?.unit_price || 0
-                );
+                item.unit_price =
+                    Number(
+                        medicine?.unit_price ||
+                        0
+                    );
 
-                item.quantity = Number(
-                    item.quantity || 1
-                );
+                item.quantity =
+                    Number(
+                        item.quantity || 1
+                    );
 
                 item.total_price =
                     item.quantity *
                     item.unit_price;
             }
 
-            if (field === "quantity") {
-                item.quantity = Number(value);
+            if (
+                field ===
+                "quantity"
+            ) {
+                item.quantity =
+                    Number(value);
 
                 item.total_price =
-                    Number(value || 0) *
                     Number(
-                        item.unit_price || 0
+                        value || 0
+                    ) *
+                    Number(
+                        item.unit_price ||
+                        0
                     );
             }
 
-            if (field === "unit_price") {
+            if (
+                field ===
+                "unit_price"
+            ) {
                 item.unit_price =
                     Number(value);
 
                 item.total_price =
                     Number(
-                        item.quantity || 0
+                        item.quantity ||
+                        0
                     ) *
-                    Number(value || 0);
+                    Number(
+                        value || 0
+                    );
             }
 
-            updated[index] = item;
+            updated[index] =
+                item;
 
             return updated;
         });
     };
 
     // =========================================================
-    // REMOVE ORDER ITEM
+    // REMOVE ITEM
     // =========================================================
 
-    const handleRemoveItem = (index) => {
+    const handleRemoveItem = (
+        index
+    ) => {
         setItems((previous) =>
             previous.filter(
                 (_, itemIndex) =>
@@ -458,13 +517,18 @@ const Orders = () => {
 
     const totalAmount = useMemo(() => {
         return items.reduce(
-            (total, item) =>
+            (
+                total,
+                item
+            ) =>
                 total +
                 Number(
-                    item.quantity || 0
+                    item.quantity ||
+                    0
                 ) *
                 Number(
-                    item.unit_price || 0
+                    item.unit_price ||
+                    0
                 ),
             0
         );
@@ -474,7 +538,9 @@ const Orders = () => {
     // CREATE ORDER
     // =========================================================
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (
+        e
+    ) => {
         e.preventDefault();
 
         if (!form.supplier_id) {
@@ -491,7 +557,9 @@ const Orders = () => {
             return;
         }
 
-        if (!form.order_number.trim()) {
+        if (
+            !form.order_number.trim()
+        ) {
             alert(
                 "Order number is required."
             );
@@ -515,7 +583,8 @@ const Orders = () => {
 
             if (
                 !item.quantity ||
-                Number(item.quantity) <= 0
+                Number(item.quantity) <=
+                0
             ) {
                 alert(
                     "Every medicine must have a quantity greater than zero."
@@ -524,8 +593,11 @@ const Orders = () => {
             }
 
             if (
-                item.unit_price === undefined ||
-                Number(item.unit_price) < 0
+                item.unit_price ===
+                    undefined ||
+                Number(
+                    item.unit_price
+                ) < 0
             ) {
                 alert(
                     "Every medicine must have a valid unit price."
@@ -539,16 +611,21 @@ const Orders = () => {
 
             const payload = {
                 supplier_id:
-                    Number(form.supplier_id),
+                    Number(
+                        form.supplier_id
+                    ),
 
                 ordered_by:
-                    Number(form.ordered_by),
+                    Number(
+                        form.ordered_by
+                    ),
 
                 order_number:
                     form.order_number.trim(),
 
                 order_date:
-                    form.order_date || null,
+                    form.order_date ||
+                    null,
 
                 expected_delivery:
                     form.expected_delivery ||
@@ -578,31 +655,16 @@ const Orders = () => {
                 ),
             };
 
-            const response =
-                await fetch(
-                    `${API_URL}/orders`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type":
-                                "application/json",
-                        },
-                        body:
-                            JSON.stringify(
-                                payload
-                            ),
-                    }
-                );
-
-            const data =
-                await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                        "Failed to create purchase order"
-                );
-            }
+            await apiFetch(
+                "/orders",
+                {
+                    method: "POST",
+                    body:
+                        JSON.stringify(
+                            payload
+                        ),
+                }
+            );
 
             alert(
                 "Purchase order created successfully."
@@ -613,13 +675,22 @@ const Orders = () => {
             resetForm();
 
             await fetchOrders();
+
+            window.dispatchEvent(
+                new Event(
+                    "medistock:data-changed"
+                )
+            );
         } catch (error) {
             console.error(
                 "Create order error:",
                 error
             );
 
-            alert(error.message);
+            alert(
+                error?.message ||
+                "Failed to create purchase order."
+            );
         } finally {
             setSaving(false);
         }
@@ -629,33 +700,36 @@ const Orders = () => {
     // VIEW ORDER
     // =========================================================
 
-    const handleViewOrder = async (order) => {
+    const handleViewOrder = async (
+        order
+    ) => {
         try {
-            setSelectedOrder(order);
+            setSelectedOrder(
+                order
+            );
 
-            const response =
-                await fetch(
-                    `${API_URL}/orders/${order.purchase_order_id}`
-                );
+            setSelectedOrderDetails(
+                null
+            );
 
             const data =
-                await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                        "Failed to fetch order details"
+                await apiFetch(
+                    `/orders/${order.purchase_order_id}`
                 );
-            }
 
-            setSelectedOrderDetails(data);
+            setSelectedOrderDetails(
+                data
+            );
         } catch (error) {
             console.error(
                 "View order error:",
                 error
             );
 
-            alert(error.message);
+            alert(
+                error?.message ||
+                "Failed to fetch order details."
+            );
         }
     };
 
@@ -665,189 +739,818 @@ const Orders = () => {
 
     const handleCloseDetails = () => {
         setSelectedOrder(null);
-        setSelectedOrderDetails(null);
+        setSelectedOrderDetails(
+            null
+        );
+        setShowReturnForm(false);
+        setReturnItems([]);
     };
+
+    // =========================================================
+    // OPEN RETURN FORM
+    // =========================================================
+
+    const handleOpenReturnForm =
+        () => {
+            if (
+                !selectedOrderDetails
+            ) {
+                return;
+            }
+
+            const availableItems =
+                (
+                    selectedOrderDetails.items ||
+                    []
+                )
+                    .map((item) => {
+                        const received =
+                            Number(
+                                item.quantity_received ||
+                                0
+                            );
+
+                        const removed =
+                            Number(
+                                item.quantity_returned_total ||
+                                0
+                            );
+
+                        const available =
+                            Math.max(
+                                0,
+                                received -
+                                    removed
+                            );
+
+                        return {
+                            purchase_order_item_id:
+                                item.purchase_order_item_id,
+
+                            medicine_id:
+                                item.medicine_id,
+
+                            medicine_name:
+                                item.medicine_name,
+
+                            unit_price:
+                                Number(
+                                    item.unit_price ||
+                                    0
+                                ),
+
+                            available,
+
+                            quantity:
+                                available >
+                                0
+                                    ? 1
+                                    : 0,
+                        };
+                    })
+                    .filter(
+                        (item) =>
+                            item.available >
+                            0
+                    );
+
+            if (
+                !availableItems.length
+            ) {
+                alert(
+                    "There are no received units available to return, mark as damaged, or mark as expired."
+                );
+                return;
+            }
+
+            setReturnItems(
+                availableItems
+            );
+
+            setReturnType("Return");
+            setReturnReason("");
+            setShowReturnForm(
+                true
+            );
+        };
+
+    // =========================================================
+    // RETURN ITEM CHANGE
+    // =========================================================
+
+    const handleReturnItemChange =
+        (
+            index,
+            value
+        ) => {
+            setReturnItems(
+                (previous) => {
+                    const updated =
+                        [
+                            ...previous,
+                        ];
+
+                    const max =
+                        Number(
+                            updated[
+                                index
+                            ].available ||
+                                0
+                        );
+
+                    const quantity =
+                        Math.max(
+                            0,
+                            Math.min(
+                                Number(
+                                    value ||
+                                        0
+                                ),
+                                max
+                            )
+                        );
+
+                    updated[
+                        index
+                    ] = {
+                        ...updated[
+                            index
+                        ],
+                        quantity,
+                    };
+
+                    return updated;
+                }
+            );
+        };
+
+    // =========================================================
+    // RETURN TOTAL
+    // =========================================================
+
+    const returnTotal =
+        useMemo(
+            () =>
+                returnItems.reduce(
+                    (
+                        total,
+                        item
+                    ) =>
+                        total +
+                        Number(
+                            item.quantity ||
+                            0
+                        ) *
+                        Number(
+                            item.unit_price ||
+                            0
+                        ),
+                    0
+                ),
+            [returnItems]
+        );
+
+    // =========================================================
+    // SUBMIT RETURN / DAMAGE / EXPIRED
+    // =========================================================
+
+    const handleSubmitReturn =
+        async (e) => {
+            e.preventDefault();
+
+            const performedBy =
+                getLoggedInUserId();
+
+            if (!performedBy) {
+                alert(
+                    "No logged-in user was found. Please log in again."
+                );
+                return;
+            }
+
+            const selectedItems =
+                returnItems
+                    .filter(
+                        (item) =>
+                            Number(
+                                item.quantity
+                            ) > 0
+                    )
+                    .map(
+                        (item) => ({
+                            purchase_order_item_id:
+                                Number(
+                                    item.purchase_order_item_id
+                                ),
+
+                            quantity:
+                                Number(
+                                    item.quantity
+                                ),
+                        })
+                    );
+
+            if (
+                !selectedItems.length
+            ) {
+                alert(
+                    "Enter a quantity for at least one medicine."
+                );
+                return;
+            }
+
+            if (
+                !returnReason.trim()
+            ) {
+                alert(
+                    "Please enter a reason for this action."
+                );
+                return;
+            }
+
+            const totalUnits =
+                selectedItems.reduce(
+                    (
+                        sum,
+                        item
+                    ) =>
+                        sum +
+                        item.quantity,
+                    0
+                );
+
+            if (
+                !window.confirm(
+                    `${returnType} ${totalUnits} unit(s) with a value of ${formatMoney(
+                        returnTotal
+                    )}?`
+                )
+            ) {
+                return;
+            }
+
+            try {
+                setSaving(true);
+
+                const orderId =
+                    (
+                        selectedOrderDetails.order ||
+                        selectedOrderDetails
+                    )
+                        .purchase_order_id;
+
+                const data =
+                    await apiFetch(
+                        `/orders/${orderId}/return`,
+                        {
+                            method:
+                                "POST",
+
+                            body:
+                                JSON.stringify(
+                                    {
+                                        performed_by:
+                                            Number(
+                                                performedBy
+                                            ),
+
+                                        return_type:
+                                            returnType,
+
+                                        reason:
+                                            returnReason.trim(),
+
+                                        items:
+                                            selectedItems,
+                                    }
+                                ),
+                        }
+                    );
+
+                alert(
+                    `${
+                        returnType
+                    } recorded successfully. Inventory value reduced by ${formatMoney(
+                        data?.total_value
+                    )}.`
+                );
+
+                setShowReturnForm(
+                    false
+                );
+
+                setReturnItems([]);
+                setReturnReason("");
+
+                await fetchOrders();
+
+                await handleViewOrder(
+                    selectedOrderDetails.order ||
+                        selectedOrderDetails
+                );
+
+                window.dispatchEvent(
+                    new Event(
+                        "medistock:data-changed"
+                    )
+                );
+            } catch (error) {
+                console.error(
+                    "Return order error:",
+                    error
+                );
+
+                alert(
+                    error?.message ||
+                    "Failed to process inventory action."
+                );
+            } finally {
+                setSaving(false);
+            }
+        };
 
     // =========================================================
     // RECEIVE ORDER
     // =========================================================
 
-    const handleReceiveOrder = async () => {
-        if (!selectedOrderDetails) {
-            return;
-        }
-
-        const order =
-            selectedOrderDetails.order;
-
-        const orderItems =
-            selectedOrderDetails.items || [];
-
-        const receivingItems =
-            orderItems
-                .filter(
-                    (item) =>
-                        Number(
-                            item.quantity_received
-                        ) <
-                        Number(
-                            item.quantity
-                        )
-                )
-                .map((item) => ({
-                    purchase_order_item_id:
-                        item.purchase_order_item_id,
-
-                    quantity_received:
-                        Number(
-                            item.quantity
-                        ) -
-                        Number(
-                            item.quantity_received
-                        ),
-                }));
-
-        if (!receivingItems.length) {
-            alert(
-                "This order has already been fully received."
-            );
-            return;
-        }
-
-        const confirmed =
-            window.confirm(
-                "Receive all remaining quantities for this order?"
-            );
-
-        if (!confirmed) {
-            return;
-        }
-
-        const performedBy =
-            getLoggedInUserId();
-
-        if (!performedBy) {
-            alert(
-                "No logged-in user was found."
-            );
-            return;
-        }
-
-        try {
-            setSaving(true);
-
-            const response =
-                await fetch(
-                    `${API_URL}/orders/${order.purchase_order_id}/receive`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type":
-                                "application/json",
-                        },
-                        body:
-                            JSON.stringify({
-                                performed_by:
-                                    Number(
-                                        performedBy
-                                    ),
-
-                                items:
-                                    receivingItems,
-
-                                actual_delivery_date:
-                                    getToday(),
-                            }),
-                    }
+    const handleReceiveOrder =
+        async () => {
+            if (
+                !selectedOrderDetails
+            ) {
+                alert(
+                    "Please select an order first."
                 );
-
-            const data =
-                await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                        "Failed to receive order"
-                );
+                return;
             }
 
-            alert(
-                "Order received and medicine stock updated successfully."
-            );
+            const order =
+                selectedOrderDetails.order ||
+                selectedOrderDetails;
 
-            await fetchOrders();
+            const status =
+                String(
+                    order.order_status ||
+                    order.status ||
+                    ""
+                )
+                    .trim()
+                    .toLowerCase();
 
-            await handleViewOrder(
-                order
-            );
-        } catch (error) {
-            console.error(
-                "Receive order error:",
-                error
-            );
+            const expectedDelivery =
+                order.expected_delivery;
 
-            alert(error.message);
-        } finally {
-            setSaving(false);
-        }
-    };
+            // -----------------------------------------------------
+            // BLOCK INVALID STATUSES
+            // -----------------------------------------------------
+
+            if (
+                status ===
+                "returned"
+            ) {
+                alert(
+                    "This order has been returned and cannot be received."
+                );
+                return;
+            }
+
+            if (
+                status ===
+                    "received" ||
+                status ===
+                    "completed"
+            ) {
+                alert(
+                    "This order has already been fully received and cannot be processed again."
+                );
+                return;
+            }
+
+            if (
+                status !==
+                    "pending" &&
+                status !==
+                    "partially received"
+            ) {
+                alert(
+                    `This order cannot be received because its current status is "${
+                        order.order_status ||
+                        order.status ||
+                        "Unknown"
+                    }".`
+                );
+                return;
+            }
+
+            // -----------------------------------------------------
+            // BLOCK OVERDUE
+            // -----------------------------------------------------
+
+            if (
+                expectedDelivery
+            ) {
+                const deliveryDate =
+                    String(
+                        expectedDelivery
+                    ).slice(
+                        0,
+                        10
+                    );
+
+                const today =
+                    getToday();
+
+                if (
+                    deliveryDate <
+                    today
+                ) {
+                    alert(
+                        `This order is overdue and cannot be received. Expected delivery was ${formatDate(
+                            expectedDelivery
+                        )}.`
+                    );
+                    return;
+                }
+            }
+
+            // -----------------------------------------------------
+            // GET ITEMS
+            // -----------------------------------------------------
+
+            const orderItems =
+                Array.isArray(
+                    selectedOrderDetails.items
+                )
+                    ? selectedOrderDetails.items
+                    : Array.isArray(
+                        selectedOrderDetails.order_items
+                    )
+                        ? selectedOrderDetails.order_items
+                        : Array.isArray(
+                            selectedOrderDetails.purchase_order_items
+                        )
+                            ? selectedOrderDetails.purchase_order_items
+                            : [];
+
+            if (
+                orderItems.length ===
+                0
+            ) {
+                alert(
+                    "No order items were found for this purchase order."
+                );
+                return;
+            }
+
+            // -----------------------------------------------------
+            // NORMALIZE ITEMS
+            // -----------------------------------------------------
+
+            const receiveItems =
+                orderItems
+                    .map(
+                        (item) => {
+                            const itemId =
+                                item.purchase_order_item_id ??
+                                item.purchaseOrderItemId ??
+                                item.item_id ??
+                                item.id;
+
+                            const ordered =
+                                Number(
+                                    item.quantity ??
+                                    item.quantity_ordered ??
+                                    item.ordered_quantity ??
+                                    0
+                                );
+
+                            const received =
+                                Number(
+                                    item.quantity_received ??
+                                    item.quantityReceived ??
+                                    0
+                                );
+
+                            return {
+                                ...item,
+
+                                itemId,
+
+                                medicineId:
+                                    item.medicine_id ??
+                                    item.medicineId,
+
+                                medicineName:
+                                    item.medicine_name ||
+                                    item.medicineName ||
+                                    item.name ||
+                                    "Medicine",
+
+                                ordered,
+
+                                received,
+
+                                remaining:
+                                    Math.max(
+                                        0,
+                                        ordered -
+                                            received
+                                    ),
+                            };
+                        }
+                    )
+                    .filter(
+                        (item) =>
+                            item.itemId &&
+                            item.remaining >
+                                0
+                    );
+
+            if (
+                receiveItems.length ===
+                0
+            ) {
+                alert(
+                    "There are no remaining quantities to receive for this order."
+                );
+                return;
+            }
+
+            // -----------------------------------------------------
+            // ASK QUANTITIES
+            // -----------------------------------------------------
+
+            const quantities = {};
+
+            for (
+                const item of receiveItems
+            ) {
+                const answer =
+                    window.prompt(
+                        `Enter quantity received for ${item.medicineName} (remaining: ${item.remaining}):`,
+                        String(
+                            item.remaining
+                        )
+                    );
+
+                if (
+                    answer === null
+                ) {
+                    return;
+                }
+
+                const cleanedAnswer =
+                    String(
+                        answer
+                    ).trim();
+
+                if (
+                    cleanedAnswer ===
+                    ""
+                ) {
+                    alert(
+                        `Please enter a quantity for ${item.medicineName}.`
+                    );
+                    return;
+                }
+
+                const quantity =
+                    Number(
+                        cleanedAnswer
+                    );
+
+                if (
+                    !Number.isInteger(
+                        quantity
+                    )
+                ) {
+                    alert(
+                        `Invalid quantity for ${item.medicineName}. Please enter a whole number.`
+                    );
+                    return;
+                }
+
+                if (
+                    quantity < 0
+                ) {
+                    alert(
+                        `Quantity for ${item.medicineName} cannot be negative.`
+                    );
+                    return;
+                }
+
+                if (
+                    quantity >
+                    item.remaining
+                ) {
+                    alert(
+                        `${item.medicineName}: quantity received cannot exceed the remaining quantity of ${item.remaining}.`
+                    );
+                    return;
+                }
+
+                quantities[
+                    item.itemId
+                ] = quantity;
+            }
+
+            // -----------------------------------------------------
+            // BUILD PAYLOAD
+            // -----------------------------------------------------
+
+            const itemsToReceive =
+                receiveItems
+                    .map(
+                        (item) => ({
+                            purchase_order_item_id:
+                                Number(
+                                    item.itemId
+                                ),
+
+                            quantity_received:
+                                Number(
+                                    quantities[
+                                        item.itemId
+                                    ] || 0
+                                ),
+                        })
+                    )
+                    .filter(
+                        (item) =>
+                            item.quantity_received >
+                            0
+                    );
+
+            if (
+                itemsToReceive.length ===
+                0
+            ) {
+                alert(
+                    "Enter at least one quantity greater than zero to receive."
+                );
+                return;
+            }
+
+            const performedBy =
+                getLoggedInUserId();
+
+            const payload = {
+                items:
+                    itemsToReceive,
+            };
+
+            if (
+                performedBy &&
+                Number.isInteger(
+                    Number(
+                        performedBy
+                    )
+                ) &&
+                Number(
+                    performedBy
+                ) > 0
+            ) {
+                payload.performed_by =
+                    Number(
+                        performedBy
+                    );
+            }
+
+            if (
+                !window.confirm(
+                    "Are you sure you want to receive the selected quantities?"
+                )
+            ) {
+                return;
+            }
+
+            try {
+                setSaving(true);
+
+                const orderId =
+                    order.purchase_order_id ||
+                    order.purchaseOrderId ||
+                    order.id;
+
+                if (!orderId) {
+                    throw new Error(
+                        "The purchase order ID could not be determined."
+                    );
+                }
+
+                const data =
+                    await apiFetch(
+                        `/orders/${orderId}/receive`,
+                        {
+                            method:
+                                "POST",
+
+                            body:
+                                JSON.stringify(
+                                    payload
+                                ),
+                        }
+                    );
+
+                alert(
+                    data?.message ||
+                    "Purchase order received successfully."
+                );
+
+                await fetchOrders();
+
+                const refreshedOrder =
+                    {
+                        ...order,
+                        purchase_order_id:
+                            orderId,
+                        order_status:
+                            data?.order_status ||
+                            order.order_status,
+                    };
+
+                await handleViewOrder(
+                    refreshedOrder
+                );
+
+                window.dispatchEvent(
+                    new Event(
+                        "medistock:data-changed"
+                    )
+                );
+            } catch (error) {
+                console.error(
+                    "RECEIVE ORDER ERROR:",
+                    error
+                );
+
+                alert(
+                    error?.message ||
+                    "Failed to receive order."
+                );
+            } finally {
+                setSaving(false);
+            }
+        };
 
     // =========================================================
     // DELETE ORDER
     // =========================================================
 
-    const handleDeleteOrder = async (
-        order
-    ) => {
-        const confirmed =
-            window.confirm(
-                `Are you sure you want to delete order ${order.order_number}?`
-            );
+    const handleDeleteOrder =
+        async (order) => {
+            const confirmed =
+                window.confirm(
+                    `Are you sure you want to delete order ${order.order_number}?`
+                );
 
-        if (!confirmed) {
-            return;
-        }
+            if (!confirmed) {
+                return;
+            }
 
-        try {
-            const response =
-                await fetch(
-                    `${API_URL}/orders/${order.purchase_order_id}`,
+            try {
+                setSaving(true);
+
+                await apiFetch(
+                    `/orders/${order.purchase_order_id}`,
                     {
-                        method: "DELETE",
+                        method:
+                            "DELETE",
                     }
                 );
 
-            const data =
-                await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                        "Failed to delete order"
+                alert(
+                    "Order deleted successfully."
                 );
+
+                if (
+                    selectedOrder?.purchase_order_id ===
+                    order.purchase_order_id
+                ) {
+                    handleCloseDetails();
+                }
+
+                await fetchOrders();
+
+                window.dispatchEvent(
+                    new Event(
+                        "medistock:data-changed"
+                    )
+                );
+            } catch (error) {
+                console.error(
+                    "Delete order error:",
+                    error
+                );
+
+                alert(
+                    error?.message ||
+                    "Failed to delete order."
+                );
+            } finally {
+                setSaving(false);
             }
-
-            alert(
-                "Order deleted successfully."
-            );
-
-            if (
-                selectedOrder?.purchase_order_id ===
-                order.purchase_order_id
-            ) {
-                handleCloseDetails();
-            }
-
-            await fetchOrders();
-        } catch (error) {
-            console.error(
-                "Delete order error:",
-                error
-            );
-
-            alert(error.message);
-        }
-    };
+        };
 
     // =========================================================
     // STATUS CLASS
@@ -999,10 +1702,23 @@ const Orders = () => {
         filteredOrders.slice(
             (currentPage - 1) *
                 itemsPerPage,
-
             currentPage *
                 itemsPerPage
         );
+
+    useEffect(() => {
+        if (
+            currentPage >
+            totalPages
+        ) {
+            setCurrentPage(
+                totalPages
+            );
+        }
+    }, [
+        currentPage,
+        totalPages,
+    ]);
 
     useEffect(() => {
         setCurrentPage(1);
@@ -1018,7 +1734,6 @@ const Orders = () => {
 
     return (
         <div className="min-h-screen bg-[#f8faff] text-[#17233c]">
-
             <div
                 className={`min-h-screen transition-all duration-200 ${
                     selectedOrder ||
@@ -1027,15 +1742,12 @@ const Orders = () => {
                         : ""
                 }`}
             >
-
                 {/* =================================================
                     HEADER
                 ================================================= */}
 
                 <div className="px-7 pt-7">
-
                     <div className="mb-5 flex items-start justify-between">
-
                         <div>
                             <h1 className="text-[20px] font-bold tracking-[-0.2px]">
                                 Purchase Orders
@@ -1065,11 +1777,8 @@ const Orders = () => {
                     ================================================= */}
 
                     <div className="rounded-[8px] border border-[#dfe5ef] bg-white px-3 py-3">
-
                         <div className="grid grid-cols-[1.5fr_1fr_1fr] gap-2">
-
                             <div className="relative">
-
                                 <SearchIcon />
 
                                 <input
@@ -1080,7 +1789,8 @@ const Orders = () => {
                                         e
                                     ) =>
                                         setSearch(
-                                            e.target
+                                            e
+                                                .target
                                                 .value
                                         )
                                     }
@@ -1090,7 +1800,6 @@ const Orders = () => {
                             </div>
 
                             <div className="relative">
-
                                 <select
                                     value={
                                         supplierFilter
@@ -1099,7 +1808,8 @@ const Orders = () => {
                                         e
                                     ) =>
                                         setSupplierFilter(
-                                            e.target
+                                            e
+                                                .target
                                                 .value
                                         )
                                     }
@@ -1133,7 +1843,6 @@ const Orders = () => {
                             </div>
 
                             <div className="relative">
-
                                 <select
                                     value={
                                         statusFilter
@@ -1142,7 +1851,8 @@ const Orders = () => {
                                         e
                                     ) =>
                                         setStatusFilter(
-                                            e.target
+                                            e
+                                                .target
                                                 .value
                                         )
                                     }
@@ -1184,17 +1894,11 @@ const Orders = () => {
                 ================================================= */}
 
                 <div className="px-7 pt-4">
-
                     <div className="overflow-hidden rounded-[8px] border border-[#dce3ee] bg-white">
-
                         <div className="overflow-x-auto">
-
                             <table className="w-full min-w-[850px] border-collapse">
-
                                 <thead>
-
                                     <tr className="border-b border-[#e2e7ef] bg-[#f8faff]">
-
                                         <th className="px-3 py-3 text-left text-[8px] font-semibold uppercase tracking-[0.5px] text-[#68758a]">
                                             Order Number
                                         </th>
@@ -1226,7 +1930,6 @@ const Orders = () => {
                                 </thead>
 
                                 <tbody>
-
                                     {loading ? (
                                         <tr>
                                             <td
@@ -1268,11 +1971,8 @@ const Orders = () => {
                                                     }
                                                     className="cursor-pointer border-b border-[#e7ebf1] transition hover:bg-[#f8fbff]"
                                                 >
-
                                                     <td className="px-3 py-3">
-
                                                         <div className="flex items-center gap-2">
-
                                                             <div className="flex h-[27px] w-[27px] items-center justify-center rounded-[5px] bg-[#eaf3ff] text-[#00549a]">
                                                                 <OrderIcon />
                                                             </div>
@@ -1311,7 +2011,6 @@ const Orders = () => {
                                                     </td>
 
                                                     <td className="px-3 py-3">
-
                                                         <span
                                                             className={`inline-flex rounded-full px-2 py-1 text-[8px] font-semibold ${getStatusClass(
                                                                 order.order_status
@@ -1331,9 +2030,7 @@ const Orders = () => {
                                                             e.stopPropagation()
                                                         }
                                                     >
-
                                                         <div className="flex items-center justify-center gap-3">
-
                                                             <button
                                                                 title="View Order"
                                                                 onClick={() =>
@@ -1372,7 +2069,6 @@ const Orders = () => {
                         ================================================= */}
 
                         <div className="flex items-center justify-between border-t border-[#e3e8ef] px-3 py-2.5">
-
                             <span className="text-[9px] text-[#68758a]">
                                 Showing{" "}
                                 {filteredOrders.length ===
@@ -1396,7 +2092,6 @@ const Orders = () => {
                             </span>
 
                             <div className="flex items-center gap-1">
-
                                 <button
                                     disabled={
                                         currentPage ===
@@ -1487,11 +2182,608 @@ const Orders = () => {
                 </div>
 
                 {/* =================================================
+                    RETURN / DAMAGE / EXPIRED PANEL
+                ================================================= */}
+
+                {showReturnForm &&
+                    selectedOrderDetails && (
+                        <div className="fixed right-0 top-0 z-[60] flex h-screen w-[390px] flex-col border-l border-[#dfe5ee] bg-white shadow-[-5px_0_20px_rgba(0,0,0,0.08)]">
+                            <div className="flex items-center justify-between border-b border-[#e3e8ef] px-5 py-4">
+                                <div>
+                                    <h2 className="text-[13px] font-bold text-[#17233c]">
+                                        Return / Inventory Adjustment
+                                    </h2>
+
+                                    <p className="mt-1 text-[9px] text-[#7b8799]">
+                                        {
+                                            selectedOrder?.order_number
+                                        }
+                                    </p>
+                                </div>
+
+                                <button
+                                    onClick={() =>
+                                        setShowReturnForm(
+                                            false
+                                        )
+                                    }
+                                    className="text-[#667085] hover:text-[#17233c]"
+                                >
+                                    <CloseIcon />
+                                </button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto px-5 py-4">
+                                <form
+                                    onSubmit={
+                                        handleSubmitReturn
+                                    }
+                                    className="space-y-3"
+                                >
+                                    <div>
+                                        <label className="mb-1 block text-[10px] font-semibold text-[#344054]">
+                                            Action
+                                        </label>
+
+                                        <select
+                                            value={
+                                                returnType
+                                            }
+                                            onChange={(
+                                                e
+                                            ) =>
+                                                setReturnType(
+                                                    e
+                                                        .target
+                                                        .value
+                                                )
+                                            }
+                                            className="h-[34px] w-full rounded-[5px] border border-[#d6deeb] bg-white px-3 text-[10px] outline-none focus:border-[#00549a]"
+                                        >
+                                            <option value="Return">
+                                                Return to Supplier
+                                            </option>
+
+                                            <option value="Damaged">
+                                                Damaged
+                                            </option>
+
+                                            <option value="Expired">
+                                                Expired
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div className="rounded-[6px] bg-[#edf4ff] px-3 py-2.5 text-[8px] leading-[14px] text-[#475467]">
+                                        Only received units that have not already been removed can be selected.
+                                    </div>
+
+                                    <div>
+                                        <div className="mb-2 flex items-center justify-between">
+                                            <label className="text-[10px] font-semibold text-[#344054]">
+                                                Medicines
+                                            </label>
+
+                                            <span className="text-[8px] text-[#7b8799]">
+                                                Available
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            {returnItems.map(
+                                                (
+                                                    item,
+                                                    index
+                                                ) => (
+                                                    <div
+                                                        key={
+                                                            item.purchase_order_item_id
+                                                        }
+                                                        className="rounded-[6px] border border-[#dfe5ef] bg-[#f9fbfe] p-3"
+                                                    >
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <div>
+                                                                <p className="text-[9px] font-semibold text-[#344054]">
+                                                                    {
+                                                                        item.medicine_name
+                                                                    }
+                                                                </p>
+
+                                                                <p className="mt-1 text-[7px] text-[#7b8799]">
+                                                                    Available:{" "}
+                                                                    {
+                                                                        item.available
+                                                                    }{" "}
+                                                                    ×{" "}
+                                                                    {formatMoney(
+                                                                        item.unit_price
+                                                                    )}
+                                                                </p>
+                                                            </div>
+
+                                                            <div className="w-[75px]">
+                                                                <label className="mb-1 block text-[7px] font-semibold text-[#667085]">
+                                                                    Quantity
+                                                                </label>
+
+                                                                <input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    max={
+                                                                        item.available
+                                                                    }
+                                                                    value={
+                                                                        item.quantity
+                                                                    }
+                                                                    onChange={(
+                                                                        e
+                                                                    ) =>
+                                                                        handleReturnItemChange(
+                                                                            index,
+                                                                            e
+                                                                                .target
+                                                                                .value
+                                                                        )
+                                                                    }
+                                                                    className="h-[29px] w-full rounded-[5px] border border-[#d6deeb] px-2 text-[9px] outline-none focus:border-[#00549a]"
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="mt-2 flex justify-between border-t border-[#e7ebf1] pt-2">
+                                                            <span className="text-[8px] text-[#7b8799]">
+                                                                Value affected
+                                                            </span>
+
+                                                            <span className="text-[9px] font-semibold text-[#344054]">
+                                                                {formatMoney(
+                                                                    Number(
+                                                                        item.quantity ||
+                                                                            0
+                                                                    ) *
+                                                                        Number(
+                                                                            item.unit_price ||
+                                                                                0
+                                                                        )
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                )
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="mb-1 block text-[10px] font-semibold text-[#344054]">
+                                            Reason
+                                        </label>
+
+                                        <textarea
+                                            value={
+                                                returnReason
+                                            }
+                                            onChange={(
+                                                e
+                                            ) =>
+                                                setReturnReason(
+                                                    e
+                                                        .target
+                                                        .value
+                                                )
+                                            }
+                                            rows="3"
+                                            placeholder="Enter the reason..."
+                                            className="w-full resize-none rounded-[5px] border border-[#d6deeb] px-3 py-2 text-[10px] outline-none focus:border-[#00549a]"
+                                        />
+                                    </div>
+
+                                    <div className="rounded-[6px] bg-[#fff7e6] px-3 py-3">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[9px] font-semibold text-[#475467]">
+                                                Money Difference
+                                            </span>
+
+                                            <span className="text-[13px] font-bold text-[#a16c00]">
+                                                {formatMoney(
+                                                    returnTotal
+                                                )}
+                                            </span>
+                                        </div>
+
+                                        <p className="mt-1 text-[7px] text-[#8a94a5]">
+                                            This amount is deducted from the received inventory value.
+                                        </p>
+                                    </div>
+
+                                    <div className="flex gap-2 pt-2">
+                                        <button
+                                            type="submit"
+                                            disabled={
+                                                saving
+                                            }
+                                            className="flex-1 rounded-[6px] bg-[#00549a] py-2.5 text-[10px] font-semibold text-white hover:bg-[#00447e] disabled:opacity-50"
+                                        >
+                                            {saving
+                                                ? "Processing..."
+                                                : `Confirm ${returnType}`}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setShowReturnForm(
+                                                    false
+                                                )
+                                            }
+                                            className="rounded-[6px] bg-[#eef1f5] px-5 py-2.5 text-[10px] font-semibold text-[#475467]"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                {/* =================================================
+                    CREATE ORDER PANEL
+                ================================================= */}
+
+                {showForm && (
+                    <div className="fixed right-0 top-0 z-50 flex h-screen w-[390px] flex-col border-l border-[#dfe5ee] bg-white shadow-[-5px_0_20px_rgba(0,0,0,0.08)]">
+                        <div className="flex items-center justify-between border-b border-[#e3e8ef] px-5 py-4">
+                            <div>
+                                <h2 className="text-[13px] font-bold text-[#17233c]">
+                                    Create Purchase Order
+                                </h2>
+
+                                <p className="mt-1 text-[9px] text-[#7b8799]">
+                                    Add supplier and medicines to create a purchase order.
+                                </p>
+                            </div>
+
+                            <button
+                                onClick={() => {
+                                    setShowForm(
+                                        false
+                                    );
+                                    resetForm();
+                                }}
+                                className="text-[#667085] hover:text-[#17233c]"
+                            >
+                                <CloseIcon />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto px-5 py-4">
+                            <form
+                                onSubmit={
+                                    handleSubmit
+                                }
+                                className="space-y-4"
+                            >
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Select
+                                        label="Supplier"
+                                        name="supplier_id"
+                                        value={
+                                            form.supplier_id
+                                        }
+                                        onChange={
+                                            handleFormChange
+                                        }
+                                        options={suppliers.map(
+                                            (
+                                                supplier
+                                            ) => ({
+                                                value:
+                                                    supplier.supplier_id,
+                                                label:
+                                                    supplier.supplier_name,
+                                            })
+                                        )}
+                                    />
+
+                                    <Input
+                                        label="Order Number"
+                                        name="order_number"
+                                        value={
+                                            form.order_number
+                                        }
+                                        onChange={
+                                            handleFormChange
+                                        }
+                                    />
+
+                                    <Input
+                                        label="Order Date"
+                                        name="order_date"
+                                        type="date"
+                                        value={
+                                            form.order_date
+                                        }
+                                        onChange={
+                                            handleFormChange
+                                        }
+                                    />
+
+                                    <Input
+                                        label="Expected Delivery"
+                                        name="expected_delivery"
+                                        type="date"
+                                        value={
+                                            form.expected_delivery
+                                        }
+                                        onChange={
+                                            handleFormChange
+                                        }
+                                    />
+                                </div>
+
+                                <div>
+                                    <div className="mb-2 flex items-center justify-between">
+                                        <label className="text-[10px] font-semibold text-[#344054]">
+                                            Order Items
+                                        </label>
+
+                                        <button
+                                            type="button"
+                                            onClick={
+                                                handleAddItem
+                                            }
+                                            className="rounded-[5px] bg-[#eaf3ff] px-2.5 py-1.5 text-[9px] font-semibold text-[#00549a] hover:bg-[#dcecff]"
+                                        >
+                                            + Add Medicine
+                                        </button>
+                                    </div>
+
+                                    {items.length ===
+                                    0 ? (
+                                        <div className="rounded-[6px] border border-dashed border-[#ccd5e3] bg-[#f9fbfe] px-3 py-6 text-center">
+                                            <p className="text-[9px] text-[#7b8799]">
+                                                No medicines added.
+                                            </p>
+
+                                            <button
+                                                type="button"
+                                                onClick={
+                                                    handleAddItem
+                                                }
+                                                className="mt-2 text-[9px] font-semibold text-[#00549a]"
+                                            >
+                                                Add a medicine
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            {items.map(
+                                                (
+                                                    item,
+                                                    index
+                                                ) => (
+                                                    <div
+                                                        key={
+                                                            index
+                                                        }
+                                                        className="rounded-[6px] border border-[#dfe5ef] bg-[#f9fbfe] p-3"
+                                                    >
+                                                        <div className="mb-2 flex items-center justify-between">
+                                                            <span className="text-[8px] font-semibold text-[#667085]">
+                                                                Medicine{" "}
+                                                                {index +
+                                                                    1}
+                                                            </span>
+
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    handleRemoveItem(
+                                                                        index
+                                                                    )
+                                                                }
+                                                                className="text-[8px] font-semibold text-[#ef4444]"
+                                                            >
+                                                                Remove
+                                                            </button>
+                                                        </div>
+
+                                                        <div>
+                                                            <label className="mb-1 block text-[9px] font-semibold text-[#344054]">
+                                                                Medicine
+                                                            </label>
+
+                                                            <select
+                                                                value={
+                                                                    item.medicine_id
+                                                                }
+                                                                onChange={(
+                                                                    e
+                                                                ) =>
+                                                                    handleItemChange(
+                                                                        index,
+                                                                        "medicine_id",
+                                                                        e
+                                                                            .target
+                                                                            .value
+                                                                    )
+                                                                }
+                                                                className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] bg-white px-2.5 text-[9px] outline-none focus:border-[#00549a]"
+                                                            >
+                                                                <option value="">
+                                                                    Select Medicine
+                                                                </option>
+
+                                                                {medicines.map(
+                                                                    (
+                                                                        medicine
+                                                                    ) => (
+                                                                        <option
+                                                                            key={
+                                                                                medicine.medicine_id
+                                                                            }
+                                                                            value={
+                                                                                medicine.medicine_id
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                medicine.medicine_name
+                                                                            }
+                                                                        </option>
+                                                                    )
+                                                                )}
+                                                            </select>
+                                                        </div>
+
+                                                        <div className="mt-2 grid grid-cols-2 gap-2">
+                                                            <div>
+                                                                <label className="mb-1 block text-[9px] font-semibold text-[#344054]">
+                                                                    Quantity
+                                                                </label>
+
+                                                                <input
+                                                                    type="number"
+                                                                    min="1"
+                                                                    value={
+                                                                        item.quantity
+                                                                    }
+                                                                    onChange={(
+                                                                        e
+                                                                    ) =>
+                                                                        handleItemChange(
+                                                                            index,
+                                                                            "quantity",
+                                                                            e
+                                                                                .target
+                                                                                .value
+                                                                        )
+                                                                    }
+                                                                    className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] px-2.5 text-[9px] outline-none focus:border-[#00549a]"
+                                                                />
+                                                            </div>
+
+                                                            <div>
+                                                                <label className="mb-1 block text-[9px] font-semibold text-[#344054]">
+                                                                    Unit Price
+                                                                </label>
+
+                                                                <input
+                                                                    type="number"
+                                                                    min="0"
+                                                                    step="0.01"
+                                                                    value={
+                                                                        item.unit_price
+                                                                    }
+                                                                    onChange={(
+                                                                        e
+                                                                    ) =>
+                                                                        handleItemChange(
+                                                                            index,
+                                                                            "unit_price",
+                                                                            e
+                                                                                .target
+                                                                                .value
+                                                                        )
+                                                                    }
+                                                                    className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] px-2.5 text-[9px] outline-none focus:border-[#00549a]"
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="mt-2 flex items-center justify-between border-t border-[#e4e9f0] pt-2">
+                                                            <span className="text-[8px] text-[#7b8799]">
+                                                                Item Total
+                                                            </span>
+
+                                                            <span className="text-[10px] font-bold text-[#344054]">
+                                                                {formatMoney(
+                                                                    Number(
+                                                                        item.quantity ||
+                                                                            0
+                                                                    ) *
+                                                                        Number(
+                                                                            item.unit_price ||
+                                                                                0
+                                                                        )
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                )
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label className="mb-1 block text-[10px] font-semibold text-[#344054]">
+                                        Notes
+                                    </label>
+
+                                    <textarea
+                                        name="notes"
+                                        value={
+                                            form.notes
+                                        }
+                                        onChange={
+                                            handleFormChange
+                                        }
+                                        rows="3"
+                                        placeholder="Optional order notes..."
+                                        className="w-full resize-none rounded-[5px] border border-[#d6deeb] px-3 py-2 text-[10px] outline-none focus:border-[#00549a]"
+                                    />
+                                </div>
+
+                                <div className="rounded-[7px] bg-[#edf4ff] px-3 py-3">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[9px] font-semibold text-[#475467]">
+                                            Order Total
+                                        </span>
+
+                                        <span className="text-[15px] font-bold text-[#00549a]">
+                                            {formatMoney(
+                                                totalAmount
+                                            )}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="flex gap-2 pt-1">
+                                    <button
+                                        type="submit"
+                                        disabled={
+                                            saving
+                                        }
+                                        className="flex-1 rounded-[6px] bg-[#00549a] py-2.5 text-[10px] font-semibold text-white hover:bg-[#00447e] disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {saving
+                                            ? "Creating..."
+                                            : "Create Purchase Order"}
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowForm(
+                                                false
+                                            );
+                                            resetForm();
+                                        }}
+                                        className="rounded-[6px] bg-[#eef1f5] px-5 py-2.5 text-[10px] font-semibold text-[#475467]"
+                                    >
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* =================================================
                     FOOTER
                 ================================================= */}
 
                 <div className="flex items-center justify-between px-7 py-5 text-[8px] text-[#8a94a5]">
-
                     <span>
                         © 2026 MediStock IMS v2.4.1
                     </span>
@@ -1512,16 +2804,15 @@ const Orders = () => {
                 </div>
             </div>
 
-            {/* =========================================================
+            {/* =====================================================
                 ORDER DETAILS PANEL
-            ========================================================= */}
+            ===================================================== */}
 
             {selectedOrder &&
-                !showForm && (
+                !showForm &&
+                !showReturnForm && (
                     <div className="fixed right-0 top-0 z-40 flex h-screen w-[390px] flex-col border-l border-[#dfe5ee] bg-white shadow-[-5px_0_20px_rgba(0,0,0,0.05)]">
-
                         <div className="flex items-center justify-between border-b border-[#e3e8ef] px-4 py-4">
-
                             <div>
                                 <h2 className="text-[13px] font-bold text-[#17233c]">
                                     Order Details
@@ -1545,9 +2836,7 @@ const Orders = () => {
                         </div>
 
                         <div className="flex-1 overflow-y-auto px-4 py-4">
-
                             <div className="grid grid-cols-2 gap-2">
-
                                 <InfoBox
                                     label="ORDER NUMBER"
                                     value={
@@ -1608,9 +2897,7 @@ const Orders = () => {
                             </div>
 
                             <div className="mt-5">
-
                                 <div className="mb-3 flex items-center">
-
                                     <h3 className="text-[11px] font-bold text-[#26344d]">
                                         Order Items
                                     </h3>
@@ -1624,7 +2911,6 @@ const Orders = () => {
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
-
                                         {(
                                             selectedOrderDetails.items ||
                                             []
@@ -1638,9 +2924,7 @@ const Orders = () => {
                                                     }
                                                     className="rounded-[6px] border border-[#e0e5ef] bg-[#f9fbfe] p-3"
                                                 >
-
                                                     <div className="flex items-start justify-between">
-
                                                         <div>
                                                             <p className="text-[10px] font-semibold text-[#344054]">
                                                                 {
@@ -1666,7 +2950,6 @@ const Orders = () => {
                                                         </div>
 
                                                         <div className="text-right">
-
                                                             <p className="text-[9px] font-semibold text-[#344054]">
                                                                 {formatMoney(
                                                                     item.total_price
@@ -1689,13 +2972,12 @@ const Orders = () => {
                             </div>
 
                             {selectedOrder.notes && (
-                                <div className="mt-5">
-
-                                    <p className="text-[8px] font-semibold uppercase tracking-[0.3px] text-[#8a94a5]">
+                                <div className="mt-4 rounded-[6px] bg-[#f8faff] p-3">
+                                    <p className="text-[8px] font-semibold uppercase tracking-[0.4px] text-[#667085]">
                                         Notes
                                     </p>
 
-                                    <p className="mt-1 rounded-[6px] bg-[#f5f7fa] p-3 text-[9px] leading-[15px] text-[#475467]">
+                                    <p className="mt-1 text-[9px] leading-[15px] text-[#475467]">
                                         {
                                             selectedOrder.notes
                                         }
@@ -1704,421 +2986,86 @@ const Orders = () => {
                             )}
                         </div>
 
-                        <div className="border-t border-[#dfe5ee] bg-white p-3">
+                        {/* =================================================
+                            DETAILS ACTIONS
+                        ================================================= */}
 
-                            <div className="flex gap-2">
+                        <div className="border-t border-[#e3e8ef] px-4 py-3">
+                            {(() => {
+                                const order =
+                                    selectedOrderDetails?.order ||
+                                    selectedOrder;
 
-                                {selectedOrder.order_status !==
-                                    "Received" &&
-                                    selectedOrder.order_status !==
-                                        "Completed" && (
-                                        <button
-                                            disabled={
-                                                saving
-                                            }
-                                            onClick={
-                                                handleReceiveOrder
-                                            }
-                                            className="flex-1 rounded-[6px] bg-[#00549a] py-2 text-[9px] font-semibold text-white hover:bg-[#00447e] disabled:opacity-50"
-                                        >
-                                            {saving
-                                                ? "Receiving..."
-                                                : "Receive Order"}
-                                        </button>
-                                    )}
+                                const status =
+                                    String(
+                                        order?.order_status ||
+                                        order?.status ||
+                                        ""
+                                    )
+                                        .trim()
+                                        .toLowerCase();
 
-                                <button
-                                    onClick={
-                                        handleCloseDetails
-                                    }
-                                    className="rounded-[6px] bg-[#eef1f5] px-5 py-2 text-[9px] font-semibold text-[#475467] hover:bg-[#e2e6ec]"
-                                >
-                                    Close
-                                </button>
-                            </div>
+                                const overdue =
+                                    order?.expected_delivery &&
+                                    String(
+                                        order.expected_delivery
+                                    ).slice(
+                                        0,
+                                        10
+                                    ) <
+                                        getToday();
+
+                                const canReceive =
+                                    (
+                                        status ===
+                                            "pending" ||
+                                        status ===
+                                            "partially received"
+                                    ) &&
+                                    !overdue;
+
+                                return (
+                                    <>
+                                        {overdue && (
+                                            <div className="mb-2 rounded-[5px] bg-[#fff0f0] px-3 py-2 text-[8px] font-medium text-[#b42318]">
+                                                This order is overdue and cannot be received.
+                                            </div>
+                                        )}
+
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <button
+                                                onClick={
+                                                    handleReceiveOrder
+                                                }
+                                                disabled={
+                                                    saving ||
+                                                    !canReceive
+                                                }
+                                                className="rounded-[6px] bg-[#00549a] py-2.5 text-[9px] font-semibold text-white hover:bg-[#00447e] disabled:cursor-not-allowed disabled:opacity-40"
+                                            >
+                                                {saving
+                                                    ? "Processing..."
+                                                    : "Receive Order"}
+                                            </button>
+
+                                            <button
+                                                onClick={
+                                                    handleOpenReturnForm
+                                                }
+                                                disabled={
+                                                    saving
+                                                }
+                                                className="rounded-[6px] border border-[#d6deeb] bg-white py-2.5 text-[9px] font-semibold text-[#475467] hover:bg-[#f8faff] disabled:opacity-50"
+                                            >
+                                                Return / Adjust
+                                            </button>
+                                        </div>
+                                    </>
+                                );
+                            })()}
                         </div>
                     </div>
                 )}
-
-            {/* =========================================================
-                CREATE ORDER PANEL
-            ========================================================= */}
-
-            {showForm && (
-                <div className="fixed right-0 top-0 z-50 flex h-screen w-[390px] flex-col border-l border-[#dfe5ee] bg-white shadow-[-5px_0_20px_rgba(0,0,0,0.05)]">
-
-                    <div className="flex items-center justify-between border-b border-[#e3e8ef] px-5 py-4">
-
-                        <div>
-                            <h2 className="text-[13px] font-bold text-[#17233c]">
-                                Create Purchase Order
-                            </h2>
-
-                            <p className="mt-1 text-[9px] text-[#7b8799]">
-                                Add medicines to the purchase order.
-                            </p>
-                        </div>
-
-                        <button
-                            onClick={() => {
-                                setShowForm(
-                                    false
-                                );
-                                resetForm();
-                            }}
-                            className="text-[#667085] hover:text-[#17233c]"
-                        >
-                            <CloseIcon />
-                        </button>
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto px-5 py-4">
-
-                        <form
-                            onSubmit={
-                                handleSubmit
-                            }
-                            className="space-y-3"
-                        >
-
-                            <Input
-                                label="Order Number"
-                                name="order_number"
-                                value={
-                                    form.order_number
-                                }
-                                onChange={
-                                    handleFormChange
-                                }
-                                required
-                            />
-
-                            <Select
-                                label="Supplier"
-                                name="supplier_id"
-                                value={
-                                    form.supplier_id
-                                }
-                                onChange={
-                                    handleFormChange
-                                }
-                                options={suppliers.map(
-                                    (
-                                        supplier
-                                    ) => ({
-                                        value:
-                                            supplier.supplier_id,
-                                        label:
-                                            supplier.supplier_name,
-                                    })
-                                )}
-                            />
-
-                            <div className="grid grid-cols-2 gap-3">
-
-                                <Input
-                                    label="Order Date"
-                                    name="order_date"
-                                    type="date"
-                                    value={
-                                        form.order_date
-                                    }
-                                    onChange={
-                                        handleFormChange
-                                    }
-                                />
-
-                                <Input
-                                    label="Expected Delivery"
-                                    name="expected_delivery"
-                                    type="date"
-                                    value={
-                                        form.expected_delivery
-                                    }
-                                    onChange={
-                                        handleFormChange
-                                    }
-                                />
-                            </div>
-
-                            {/* =================================================
-                                ORDER ITEMS
-                            ================================================= */}
-
-                            <div className="pt-2">
-
-                                <div className="mb-2 flex items-center justify-between">
-
-                                    <label className="text-[10px] font-semibold text-[#344054]">
-                                        Medicines
-                                    </label>
-
-                                    <button
-                                        type="button"
-                                        onClick={
-                                            handleAddItem
-                                        }
-                                        className="text-[9px] font-semibold text-[#00549a] hover:underline"
-                                    >
-                                        + Add Medicine
-                                    </button>
-                                </div>
-
-                                <div className="space-y-2">
-
-                                    {items.length ===
-                                    0 ? (
-                                        <div className="rounded-[6px] border border-dashed border-[#ccd5e2] p-4 text-center">
-
-                                            <p className="text-[9px] text-[#7b8799]">
-                                                No medicines added.
-                                            </p>
-
-                                            <button
-                                                type="button"
-                                                onClick={
-                                                    handleAddItem
-                                                }
-                                                className="mt-2 text-[9px] font-semibold text-[#00549a]"
-                                            >
-                                                Add Medicine
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        items.map(
-                                            (
-                                                item,
-                                                index
-                                            ) => (
-                                                <div
-                                                    key={
-                                                        index
-                                                    }
-                                                    className="rounded-[6px] border border-[#dfe5ef] bg-[#f9fbfe] p-3"
-                                                >
-
-                                                    <div className="mb-2 flex items-center justify-between">
-
-                                                        <span className="text-[9px] font-semibold text-[#344054]">
-                                                            Medicine{" "}
-                                                            {index +
-                                                                1}
-                                                        </span>
-
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleRemoveItem(
-                                                                    index
-                                                                )
-                                                            }
-                                                            className="text-[9px] font-medium text-red-500 hover:text-red-700"
-                                                        >
-                                                            Remove
-                                                        </button>
-                                                    </div>
-
-                                                    <select
-                                                        value={
-                                                            item.medicine_id
-                                                        }
-                                                        onChange={(
-                                                            e
-                                                        ) =>
-                                                            handleItemChange(
-                                                                index,
-                                                                "medicine_id",
-                                                                e
-                                                                    .target
-                                                                    .value
-                                                            )
-                                                        }
-                                                        className="mb-2 h-[32px] w-full rounded-[5px] border border-[#d6deeb] bg-white px-3 text-[10px] outline-none focus:border-[#00549a]"
-                                                    >
-                                                        <option value="">
-                                                            Select Medicine
-                                                        </option>
-
-                                                        {medicines.map(
-                                                            (
-                                                                medicine
-                                                            ) => (
-                                                                <option
-                                                                    key={
-                                                                        medicine.medicine_id
-                                                                    }
-                                                                    value={
-                                                                        medicine.medicine_id
-                                                                    }
-                                                                >
-                                                                    {
-                                                                        medicine.medicine_name
-                                                                    }
-                                                                </option>
-                                                            )
-                                                        )}
-                                                    </select>
-
-                                                    <div className="grid grid-cols-2 gap-2">
-
-                                                        <div>
-                                                            <label className="mb-1 block text-[8px] font-semibold text-[#667085]">
-                                                                Quantity
-                                                            </label>
-
-                                                            <input
-                                                                type="number"
-                                                                min="1"
-                                                                value={
-                                                                    item.quantity
-                                                                }
-                                                                onChange={(
-                                                                    e
-                                                                ) =>
-                                                                    handleItemChange(
-                                                                        index,
-                                                                        "quantity",
-                                                                        e
-                                                                            .target
-                                                                            .value
-                                                                    )
-                                                                }
-                                                                className="h-[30px] w-full rounded-[5px] border border-[#d6deeb] px-2 text-[9px] outline-none focus:border-[#00549a]"
-                                                            />
-                                                        </div>
-
-                                                        <div>
-                                                            <label className="mb-1 block text-[8px] font-semibold text-[#667085]">
-                                                                Unit Price
-                                                            </label>
-
-                                                            <input
-                                                                type="number"
-                                                                min="0"
-                                                                step="0.01"
-                                                                value={
-                                                                    item.unit_price
-                                                                }
-                                                                onChange={(
-                                                                    e
-                                                                ) =>
-                                                                    handleItemChange(
-                                                                        index,
-                                                                        "unit_price",
-                                                                        e
-                                                                            .target
-                                                                            .value
-                                                                    )
-                                                                }
-                                                                className="h-[30px] w-full rounded-[5px] border border-[#d6deeb] px-2 text-[9px] outline-none focus:border-[#00549a]"
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="mt-2 flex justify-between border-t border-[#e7ebf1] pt-2">
-
-                                                        <span className="text-[8px] text-[#7b8799]">
-                                                            Item Total
-                                                        </span>
-
-                                                        <span className="text-[9px] font-semibold text-[#344054]">
-                                                            {formatMoney(
-                                                                Number(
-                                                                    item.quantity ||
-                                                                        0
-                                                                ) *
-                                                                    Number(
-                                                                        item.unit_price ||
-                                                                            0
-                                                                    )
-                                                            )}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            )
-                                        )
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* =================================================
-                                TOTAL
-                            ================================================= */}
-
-                            <div className="rounded-[6px] bg-[#edf4ff] px-3 py-3">
-
-                                <div className="flex items-center justify-between">
-
-                                    <span className="text-[9px] font-semibold text-[#475467]">
-                                        Order Total
-                                    </span>
-
-                                    <span className="text-[13px] font-bold text-[#00549a]">
-                                        {formatMoney(
-                                            totalAmount
-                                        )}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* =================================================
-                                NOTES
-                            ================================================= */}
-
-                            <div>
-
-                                <label className="mb-1 block text-[10px] font-semibold text-[#344054]">
-                                    Notes
-                                </label>
-
-                                <textarea
-                                    name="notes"
-                                    value={
-                                        form.notes
-                                    }
-                                    onChange={
-                                        handleFormChange
-                                    }
-                                    rows="3"
-                                    className="w-full resize-none rounded-[5px] border border-[#d6deeb] px-3 py-2 text-[10px] outline-none focus:border-[#00549a]"
-                                />
-                            </div>
-
-                            {/* =================================================
-                                BUTTONS
-                            ================================================= */}
-
-                            <div className="flex gap-2 pt-3">
-
-                                <button
-                                    type="submit"
-                                    disabled={
-                                        saving
-                                    }
-                                    className="flex-1 rounded-[6px] bg-[#00549a] py-2.5 text-[10px] font-semibold text-white hover:bg-[#00447e] disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    {saving
-                                        ? "Creating..."
-                                        : "Create Purchase Order"}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setShowForm(
-                                            false
-                                        );
-                                        resetForm();
-                                    }}
-                                    className="rounded-[6px] bg-[#eef1f5] px-5 py-2.5 text-[10px] font-semibold text-[#475467] hover:bg-[#e2e6ec]"
-                                >
-                                    Cancel
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
         </div>
     );
 };
@@ -2133,7 +3080,6 @@ const Input = ({
     value,
     onChange,
     type = "text",
-    ...props
 }) => (
     <div>
         <label className="mb-1 block text-[10px] font-semibold text-[#344054]">
@@ -2145,8 +3091,7 @@ const Input = ({
             name={name}
             value={value}
             onChange={onChange}
-            {...props}
-            className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] px-3 text-[10px] outline-none transition focus:border-[#00549a] focus:ring-1 focus:ring-[#00549a]/10"
+            className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] bg-white px-2.5 text-[9px] outline-none focus:border-[#00549a]"
         />
     </div>
 );
@@ -2171,7 +3116,7 @@ const Select = ({
             name={name}
             value={value}
             onChange={onChange}
-            className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] bg-white px-3 text-[10px] outline-none focus:border-[#00549a]"
+            className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] bg-white px-2.5 text-[9px] outline-none focus:border-[#00549a]"
         >
             <option value="">
                 Select {label}
@@ -2205,9 +3150,8 @@ const InfoBox = ({
     label,
     value,
 }) => (
-    <div className="rounded-[6px] border border-[#dfe5ef] bg-[#f9fbfe] px-2.5 py-2">
-
-        <p className="text-[7px] font-semibold uppercase text-[#7b8799]">
+    <div className="rounded-[5px] border border-[#e0e5ed] bg-[#f9fbfe] px-3 py-2.5">
+        <p className="text-[7px] font-semibold uppercase tracking-[0.4px] text-[#7b8799]">
             {label}
         </p>
 
@@ -2223,7 +3167,7 @@ const InfoBox = ({
 
 const SearchIcon = () => (
     <svg
-        className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[#8995a8]"
+        className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#98a2b3]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -2241,7 +3185,7 @@ const SearchIcon = () => (
 
 const ChevronDown = () => (
     <svg
-        className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[#8a94a5]"
+        className="pointer-events-none absolute right-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[#98a2b3]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -2253,59 +3197,67 @@ const ChevronDown = () => (
 
 const OrderIcon = () => (
     <svg
-        className="h-3.5 w-3.5"
+        width="14"
+        height="14"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
     >
-        <path d="M6 3h9l3 3v15H6z" />
-        <path d="M15 3v4h4" />
-        <path d="M9 12h6M9 16h6" />
+        <path d="M6 3h9l4 4v14H6z" />
+        <path d="M14 3v5h5" />
+        <path d="M9 13h6" />
+        <path d="M9 17h6" />
+        <path d="M9 9h2" />
     </svg>
 );
 
 const EyeIcon = () => (
     <svg
-        className="h-3.5 w-3.5"
+        width="15"
+        height="15"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.8"
     >
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
         <circle
             cx="12"
             cy="12"
-            r="3"
+            r="2.5"
         />
     </svg>
 );
 
 const TrashIcon = () => (
     <svg
-        className="h-3.5 w-3.5"
+        width="15"
+        height="15"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.8"
     >
-        <path d="M3 6h18" />
-        <path d="M8 6V4h8v2" />
-        <path d="M19 6l-1 15H6L5 6" />
-        <path d="M10 11v6M14 11v6" />
+        <path d="M4 7h16" />
+        <path d="M9 7V4h6v3" />
+        <path d="M7 7l1 13h8l1-13" />
+        <path d="M10 11v5" />
+        <path d="M14 11v5" />
     </svg>
 );
 
 const CloseIcon = () => (
     <svg
-        className="h-4 w-4"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
     >
-        <path d="M18 6 6 18M6 6l12 12" />
+        <path d="M6 6l12 12" />
+        <path d="M18 6 6 18" />
     </svg>
 );
 

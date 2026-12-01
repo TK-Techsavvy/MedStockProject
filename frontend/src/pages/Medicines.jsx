@@ -1,12 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
+
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-
-const API_URL = "http://localhost:5000/api";
+import { apiFetch } from "../utils/api";
 
 const Medicines = () => {
     const navigate = useNavigate();
-
     const { user } = useAuth();
 
     const [medicines, setMedicines] = useState([]);
@@ -25,6 +29,8 @@ const Medicines = () => {
     const [showMoreFilters, setShowMoreFilters] = useState(false);
 
     const [currentPage, setCurrentPage] = useState(1);
+
+    const pageNumbersRef = useRef(null);
 
     const itemsPerPage = 4;
 
@@ -46,6 +52,8 @@ const Medicines = () => {
         unit_price: "",
         reorder_level: "",
         quantity: "",
+        batch_number: "",
+        expiry_date: "",
         description: "",
         requires_prescription: false,
         status: "Active",
@@ -58,27 +66,76 @@ const Medicines = () => {
     const [form, setForm] = useState(emptyForm);
 
     // =========================================================
+    // RESPONSE HELPERS
+    // =========================================================
+
+    const extractArray = (
+        data,
+        possibleKeys = []
+    ) => {
+        if (Array.isArray(data)) {
+            return data;
+        }
+
+        for (const key of possibleKeys) {
+            if (Array.isArray(data?.[key])) {
+                return data[key];
+            }
+        }
+
+        if (Array.isArray(data?.data)) {
+            return data.data;
+        }
+
+        if (Array.isArray(data?.rows)) {
+            return data.rows;
+        }
+
+        return [];
+    };
+
+    // =========================================================
     // FETCH MEDICINES
     // =========================================================
 
     const fetchMedicines = async () => {
         try {
-            const response = await fetch(
-                `${API_URL}/medicine`
+            const data = await apiFetch(
+                `/medicine?_=${Date.now()}`,
+                {
+                    method: "GET",
+                    cache: "no-store",
+                    headers: {
+                        "Cache-Control": "no-cache",
+                        Pragma: "no-cache",
+                    },
+                }
             );
 
-            if (!response.ok) {
-                throw new Error(
-                    "Failed to fetch medicines"
+            const nextMedicines =
+                extractArray(data, [
+                    "medicines",
+                ]);
+
+            setMedicines(nextMedicines);
+
+            setSelectedMedicine((previous) => {
+                if (!previous) {
+                    return previous;
+                }
+
+                return (
+                    nextMedicines.find(
+                        (medicine) =>
+                            Number(
+                                medicine.medicine_id
+                            ) ===
+                            Number(
+                                previous.medicine_id
+                            )
+                    ) || null
                 );
-            }
-
-            const data = await response.json();
-
-            setMedicines(
-                Array.isArray(data) ? data : []
-            );
-
+            });
         } catch (error) {
             console.error(
                 "Error fetching medicines:",
@@ -87,98 +144,107 @@ const Medicines = () => {
         }
     };
 
+// =========================================================
+// FETCH CATEGORIES
+// =========================================================
+
+const fetchCategories = async () => {
+    try {
+        const data = await apiFetch(
+            "/medicine/lookup/categories"
+        );
+
+        const nextCategories =
+            extractArray(data, [
+                "categories",
+            ]);
+
+        console.log(
+            "Categories loaded:",
+            nextCategories
+        );
+
+        setCategories(
+            nextCategories
+        );
+    } catch (error) {
+        console.error(
+            "Error fetching categories:",
+            error
+        );
+
+        setCategories([]);
+    }
+};
+
+// =========================================================
+// FETCH SUPPLIERS
+// =========================================================
+
+const fetchSuppliers = async () => {
+    try {
+        const data = await apiFetch(
+            "/medicine/lookup/suppliers"
+        );
+
+        const nextSuppliers =
+            extractArray(data, [
+                "suppliers",
+            ]);
+
+        console.log(
+            "Suppliers loaded:",
+            nextSuppliers
+        );
+
+        setSuppliers(
+            nextSuppliers
+        );
+    } catch (error) {
+        console.error(
+            "Error fetching suppliers:",
+            error
+        );
+
+        setSuppliers([]);
+    }
+};
+
+// =========================================================
+// FETCH LOCATIONS
+// =========================================================
+
+const fetchLocations = async () => {
+    try {
+        const data = await apiFetch(
+            "/medicine/lookup/locations"
+        );
+
+        const nextLocations =
+            extractArray(data, [
+                "locations",
+            ]);
+
+        console.log(
+            "Storage locations loaded:",
+            nextLocations
+        );
+
+        setLocations(
+            nextLocations
+        );
+    } catch (error) {
+        console.error(
+            "Error fetching locations:",
+            error
+        );
+
+        setLocations([]);
+    }
+};
+
     // =========================================================
-    // FETCH CATEGORIES
-    // =========================================================
-
-    const fetchCategories = async () => {
-        try {
-            const response = await fetch(
-                `${API_URL}/medicine/categories`
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    "Failed to fetch categories"
-                );
-            }
-
-            const data = await response.json();
-
-            setCategories(
-                Array.isArray(data) ? data : []
-            );
-
-        } catch (error) {
-            console.error(
-                "Error fetching categories:",
-                error
-            );
-        }
-    };
-
-    // =========================================================
-    // FETCH SUPPLIERS
-    // =========================================================
-
-    const fetchSuppliers = async () => {
-        try {
-            const response = await fetch(
-                `${API_URL}/medicine/suppliers`
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    "Failed to fetch suppliers"
-                );
-            }
-
-            const data = await response.json();
-
-            setSuppliers(
-                Array.isArray(data) ? data : []
-            );
-
-        } catch (error) {
-            console.error(
-                "Error fetching suppliers:",
-                error
-            );
-        }
-    };
-
-    // =========================================================
-    // FETCH LOCATIONS
-    // =========================================================
-
-    const fetchLocations = async () => {
-        try {
-            const response = await fetch(
-                `${API_URL}/medicine/locations`
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    "Failed to fetch locations"
-                );
-            }
-
-            const data = await response.json();
-
-            setLocations(
-                Array.isArray(data) ? data : []
-            );
-
-        } catch (error) {
-            console.error(
-                "Error fetching locations:",
-                error
-            );
-        }
-    };
-
-    // =========================================================
-    // INITIAL LOAD
+    // INITIAL LOAD + LIVE REFRESH
     // =========================================================
 
     useEffect(() => {
@@ -186,6 +252,32 @@ const Medicines = () => {
         fetchCategories();
         fetchSuppliers();
         fetchLocations();
+
+        const handleStockChanged = () => {
+            fetchMedicines();
+        };
+
+        window.addEventListener(
+            "medistock:data-changed",
+            handleStockChanged
+        );
+
+        const stockRefreshInterval =
+            setInterval(
+                fetchMedicines,
+                3000
+            );
+
+        return () => {
+            window.removeEventListener(
+                "medistock:data-changed",
+                handleStockChanged
+            );
+
+            clearInterval(
+                stockRefreshInterval
+            );
+        };
     }, []);
 
     // =========================================================
@@ -202,7 +294,6 @@ const Medicines = () => {
 
         setForm((previous) => ({
             ...previous,
-
             [name]:
                 type === "checkbox"
                     ? checked
@@ -228,9 +319,7 @@ const Medicines = () => {
 
     const handleAdd = () => {
         resetForm();
-
         setSelectedMedicine(null);
-
         setShowForm(true);
     };
 
@@ -245,50 +334,74 @@ const Medicines = () => {
 
         setForm({
             category_id:
-                medicine.category_id ?? "",
+                medicine.category_id ??
+                "",
 
             supplier_id:
-                medicine.supplier_id ?? "",
+                medicine.supplier_id ??
+                "",
 
             location_id:
-                medicine.location_id ?? "",
+                medicine.location_id ??
+                "",
 
             medicine_name:
-                medicine.medicine_name ?? "",
+                medicine.medicine_name ??
+                "",
 
             generic_name:
-                medicine.generic_name ?? "",
+                medicine.generic_name ??
+                "",
 
             brand_name:
-                medicine.brand_name ?? "",
+                medicine.brand_name ??
+                "",
 
             dosage:
-                medicine.dosage ?? "",
+                medicine.dosage ??
+                "",
 
             dosage_form:
-                medicine.dosage_form ?? "",
+                medicine.dosage_form ??
+                "",
 
             strength:
-                medicine.strength ?? "",
+                medicine.strength ??
+                "",
 
             barcode:
-                medicine.barcode ?? "",
+                medicine.barcode ??
+                "",
 
             unit_price:
-                medicine.unit_price ?? "",
+                medicine.unit_price ??
+                "",
 
             reorder_level:
-                medicine.reorder_level ?? "",
+                medicine.reorder_level ??
+                "",
 
             quantity:
-                medicine.quantity ??
+                medicine.current_quantity ??
                 medicine.stock_quantity ??
                 medicine.current_stock ??
                 medicine.stock_level ??
+                medicine.quantity ??
                 0,
 
+            batch_number:
+                medicine.batch_number ??
+                "",
+
+            expiry_date:
+                medicine.expiry_date ??
+                medicine.expiration_date ??
+                medicine.expiryDate ??
+                "",
+
             description:
-                medicine.description ?? "",
+                medicine.description ??
+                "",
 
             requires_prescription:
                 medicine.requires_prescription ??
@@ -299,20 +412,23 @@ const Medicines = () => {
                 "Active",
 
             sku:
-                medicine.sku ?? "",
+                medicine.sku ??
+                "",
 
             manufacturer:
-                medicine.manufacturer ?? "",
+                medicine.manufacturer ??
+                "",
 
             medicine_image:
-                medicine.medicine_image ?? "",
+                medicine.medicine_image ??
+                "",
 
             storage_condition:
-                medicine.storage_condition ?? "",
+                medicine.storage_condition ??
+                "",
         });
 
         setSelectedMedicine(null);
-
         setShowForm(true);
     };
 
@@ -324,80 +440,266 @@ const Medicines = () => {
         e.preventDefault();
 
         try {
+            const medicineName =
+                String(
+                    form.medicine_name ||
+                        ""
+                ).trim();
+
+            const categoryId =
+                form.category_id
+                    ? Number(
+                          form.category_id
+                      )
+                    : null;
+
+            const supplierId =
+                form.supplier_id
+                    ? Number(
+                          form.supplier_id
+                      )
+                    : null;
+
+            const locationId =
+                form.location_id
+                    ? Number(
+                          form.location_id
+                      )
+                    : null;
+
+            const unitPrice =
+                form.unit_price === ""
+                    ? 0
+                    : Number(
+                          form.unit_price
+                      );
+
+            const reorderLevel =
+                form.reorder_level ===
+                ""
+                    ? 0
+                    : Number(
+                          form.reorder_level
+                      );
+
+            const quantity =
+                form.quantity === ""
+                    ? 0
+                    : Number(
+                          form.quantity
+                      );
+
+            const batchNumber =
+                String(
+                    form.batch_number ||
+                        ""
+                ).trim();
+
+            const expiryDate =
+                String(
+                    form.expiry_date ||
+                        ""
+                ).trim();
+
+            if (!medicineName) {
+                alert(
+                    "Medicine name is required."
+                );
+                return;
+            }
+
+            if (!categoryId) {
+                alert(
+                    "Please select a category."
+                );
+                return;
+            }
+
+            if (!supplierId) {
+                alert(
+                    "Please select a supplier."
+                );
+                return;
+            }
+
+            if (
+                !Number.isFinite(
+                    unitPrice
+                ) ||
+                unitPrice < 0
+            ) {
+                alert(
+                    "Unit price must be zero or greater."
+                );
+                return;
+            }
+
+            if (
+                !Number.isFinite(
+                    reorderLevel
+                ) ||
+                reorderLevel < 0
+            ) {
+                alert(
+                    "Reorder level must be zero or greater."
+                );
+                return;
+            }
+
+            if (
+                !Number.isFinite(
+                    quantity
+                ) ||
+                !Number.isInteger(
+                    quantity
+                ) ||
+                quantity < 0
+            ) {
+                alert(
+                    "Quantity must be a whole number zero or greater."
+                );
+                return;
+            }
+
+            if (
+                quantity > 0 &&
+                !locationId
+            ) {
+                alert(
+                    "Please select a storage location when the initial quantity is greater than zero."
+                );
+                return;
+            }
+
+            if (
+                quantity > 0 &&
+                !batchNumber
+            ) {
+                alert(
+                    "Batch number is required when the initial quantity is greater than zero."
+                );
+                return;
+            }
+
+            if (
+                quantity > 0 &&
+                !expiryDate
+            ) {
+                alert(
+                    "Expiry date is required when the initial quantity is greater than zero."
+                );
+                return;
+            }
+
+            if (
+                batchNumber &&
+                !expiryDate
+            ) {
+                alert(
+                    "Please provide the expiry date for the batch."
+                );
+                return;
+            }
+
+            if (
+                expiryDate &&
+                !batchNumber
+            ) {
+                alert(
+                    "Please provide the batch number for the expiry date."
+                );
+                return;
+            }
+
+            if (expiryDate) {
+                const expiry =
+                    new Date(
+                        `${expiryDate}T00:00:00`
+                    );
+
+                const today =
+                    new Date();
+
+                today.setHours(
+                    0,
+                    0,
+                    0,
+                    0
+                );
+
+                if (
+                    Number.isNaN(
+                        expiry.getTime()
+                    )
+                ) {
+                    alert(
+                        "Please provide a valid expiry date."
+                    );
+                    return;
+                }
+
+                if (
+                    expiry < today
+                ) {
+                    alert(
+                        "Expiry date cannot be in the past."
+                    );
+                    return;
+                }
+            }
+
             const medicineData = {
                 ...form,
 
+                medicine_name:
+                    medicineName,
+
                 category_id:
-                    form.category_id
-                        ? Number(form.category_id)
-                        : null,
+                    categoryId,
 
                 supplier_id:
-                    form.supplier_id
-                        ? Number(form.supplier_id)
-                        : null,
+                    supplierId,
 
                 location_id:
-                    form.location_id
-                        ? Number(form.location_id)
-                        : null,
+                    locationId,
 
                 unit_price:
-                    form.unit_price === ""
-                        ? 0
-                        : Number(form.unit_price),
+                    unitPrice,
 
                 reorder_level:
-                    form.reorder_level === ""
-                        ? 0
-                        : Number(form.reorder_level),
+                    reorderLevel,
 
                 quantity:
-                    form.quantity === ""
-                        ? 0
-                        : Number(form.quantity),
+                    quantity,
+
+                batch_number:
+                    batchNumber ||
+                    null,
+
+                expiry_date:
+                    expiryDate ||
+                    null,
             };
 
-            const url = editingId
-                ? `${API_URL}/medicine/${editingId}`
-                : `${API_URL}/medicine`;
+            const endpoint =
+                editingId
+                    ? `/medicine/${editingId}`
+                    : "/medicine";
 
-            const method = editingId
-                ? "PUT"
-                : "POST";
+            const method =
+                editingId
+                    ? "PUT"
+                    : "POST";
 
-            const response = await fetch(
-                url,
+            await apiFetch(
+                endpoint,
                 {
                     method,
-
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-
                     body: JSON.stringify(
                         medicineData
                     ),
                 }
             );
-
-            let data = {};
-
-            try {
-                data =
-                    await response.json();
-            } catch {
-                data = {};
-            }
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                    data.message ||
-                    "Failed to save medicine"
-                );
-            }
 
             alert(
                 editingId
@@ -407,12 +709,15 @@ const Medicines = () => {
 
             await fetchMedicines();
 
+            window.dispatchEvent(
+                new Event(
+                    "medistock:data-changed"
+                )
+            );
+
             resetForm();
-
             setShowForm(false);
-
             setSelectedMedicine(null);
-
         } catch (error) {
             console.error(
                 "Save medicine error:",
@@ -421,7 +726,7 @@ const Medicines = () => {
 
             alert(
                 error.message ||
-                "Failed to save medicine."
+                    "Failed to save medicine."
             );
         }
     };
@@ -437,7 +742,6 @@ const Medicines = () => {
             alert(
                 "Invalid medicine."
             );
-
             return;
         }
 
@@ -451,30 +755,12 @@ const Medicines = () => {
         }
 
         try {
-            const response =
-                await fetch(
-                    `${API_URL}/medicine/${medicineId}`,
-                    {
-                        method: "DELETE",
-                    }
-                );
-
-            let data = {};
-
-            try {
-                data =
-                    await response.json();
-            } catch {
-                data = {};
-            }
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                    data.message ||
-                    "Failed to delete medicine"
-                );
-            }
+            await apiFetch(
+                `/medicine/${medicineId}`,
+                {
+                    method: "DELETE",
+                }
+            );
 
             alert(
                 "Medicine deleted successfully."
@@ -484,6 +770,11 @@ const Medicines = () => {
 
             await fetchMedicines();
 
+            window.dispatchEvent(
+                new Event(
+                    "medistock:data-changed"
+                )
+            );
         } catch (error) {
             console.error(
                 "Delete medicine error:",
@@ -492,7 +783,7 @@ const Medicines = () => {
 
             alert(
                 error.message ||
-                "Failed to delete medicine."
+                    "Failed to delete medicine."
             );
         }
     };
@@ -505,10 +796,11 @@ const Medicines = () => {
         medicine
     ) => {
         const quantity =
-            medicine.quantity ??
+            medicine.current_quantity ??
             medicine.stock_quantity ??
             medicine.current_stock ??
             medicine.stock_level ??
+            medicine.quantity ??
             0;
 
         const number =
@@ -528,8 +820,10 @@ const Medicines = () => {
     ) => {
         return (
             medicine.expiry_date ??
+            medicine.nearest_expiry_date ??
             medicine.expiration_date ??
             medicine.expiryDate ??
+            medicine.batch_expiry_date ??
             null
         );
     };
@@ -583,6 +877,13 @@ const Medicines = () => {
         const today =
             new Date();
 
+        today.setHours(
+            0,
+            0,
+            0,
+            0
+        );
+
         return expiry < today;
     };
 
@@ -593,27 +894,34 @@ const Medicines = () => {
     const isLowStock = (
         medicine
     ) => {
+        return (
+            getQuantity(
+                medicine
+            ) <= 100
+        );
+    };
+
+    // =========================================================
+    // STOCK STATUS
+    // =========================================================
+
+    const getStockStatus = (
+        medicine
+    ) => {
         const quantity =
             getQuantity(
                 medicine
             );
 
-        const reorderLevel =
-            Number(
-                medicine.reorder_level ??
-                0
-            );
-
-        if (
-            reorderLevel > 0
-        ) {
-            return (
-                quantity <=
-                reorderLevel
-            );
+        if (quantity <= 50) {
+            return "Critical";
         }
 
-        return quantity <= 20;
+        if (quantity <= 100) {
+            return "Low Stock";
+        }
+
+        return "Normal";
     };
 
     // =========================================================
@@ -623,33 +931,21 @@ const Medicines = () => {
     const getStockClass = (
         medicine
     ) => {
-        const quantity =
-            getQuantity(
+        const status =
+            getStockStatus(
                 medicine
             );
 
-        const reorderLevel =
-            Number(
-                medicine.reorder_level ??
-                0
-            );
-
         if (
-            reorderLevel > 0 &&
-            quantity <=
-                reorderLevel
+            status ===
+            "Critical"
         ) {
             return "bg-red-100 text-red-600";
         }
 
         if (
-            quantity <= 20
-        ) {
-            return "bg-red-100 text-red-600";
-        }
-
-        if (
-            quantity <= 50
+            status ===
+            "Low Stock"
         ) {
             return "bg-yellow-100 text-yellow-700";
         }
@@ -668,10 +964,6 @@ const Medicines = () => {
             return;
         }
 
-        // -----------------------------------------------------
-        // GET LOGGED-IN USER
-        // -----------------------------------------------------
-
         const orderedBy =
             user?.user_id ??
             user?.userId ??
@@ -681,27 +973,15 @@ const Medicines = () => {
             alert(
                 "Your logged-in user could not be identified. Please log in again."
             );
-
             return;
         }
 
-        // -----------------------------------------------------
-        // SUPPLIER REQUIRED
-        // -----------------------------------------------------
-
-        if (
-            !medicine.supplier_id
-        ) {
+        if (!medicine.supplier_id) {
             alert(
                 "This medicine does not have a supplier assigned. Please edit the medicine and select a supplier before restocking."
             );
-
             return;
         }
-
-        // -----------------------------------------------------
-        // CURRENT STOCK
-        // -----------------------------------------------------
 
         const currentQuantity =
             getQuantity(
@@ -711,19 +991,8 @@ const Medicines = () => {
         const reorderLevel =
             Number(
                 medicine.reorder_level ??
-                0
+                    0
             );
-
-        // -----------------------------------------------------
-        // CALCULATE RESTOCK QUANTITY
-        //
-        // Example:
-        // Current stock = 5
-        // Reorder level = 20
-        // Restock quantity = 15
-        //
-        // If reorder level is 0, order 1 unit.
-        // -----------------------------------------------------
 
         let restockQuantity;
 
@@ -747,26 +1016,14 @@ const Medicines = () => {
             restockQuantity = 1;
         }
 
-        // -----------------------------------------------------
-        // UNIT PRICE
-        // -----------------------------------------------------
-
         const unitPrice =
             Number(
                 medicine.unit_price ??
-                0
+                    0
             );
-
-        // -----------------------------------------------------
-        // UNIQUE ORDER NUMBER
-        // -----------------------------------------------------
 
         const orderNumber =
             `RESTOCK-${medicine.medicine_id}-${Date.now()}`;
-
-        // -----------------------------------------------------
-        // CREATE ORDER
-        // -----------------------------------------------------
 
         const orderData = {
             supplier_id:
@@ -812,56 +1069,23 @@ const Medicines = () => {
         };
 
         try {
-            const response =
-                await fetch(
-                    `${API_URL}/orders`,
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type":
-                                "application/json",
-                        },
-
-                        body: JSON.stringify(
-                            orderData
-                        ),
-                    }
-                );
-
-            let data = {};
-
-            try {
-                data =
-                    await response.json();
-            } catch {
-                data = {};
-            }
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error ||
-                    data.message ||
-                    "Failed to create restock order."
-                );
-            }
+            await apiFetch(
+                "/orders",
+                {
+                    method: "POST",
+                    body: JSON.stringify(
+                        orderData
+                    ),
+                }
+            );
 
             alert(
                 `Restock order created successfully.\n\nMedicine: ${medicine.medicine_name}\nQuantity ordered: ${restockQuantity} units\nOrder: ${orderNumber}`
             );
 
-            // -------------------------------------------------
-            // GO TO ORDERS PAGE
-            // -------------------------------------------------
+            setSelectedMedicine(null);
 
-            setSelectedMedicine(
-                null
-            );
-
-            navigate(
-                "/orders"
-            );
-
+            navigate("/orders");
         } catch (error) {
             console.error(
                 "Restock order error:",
@@ -870,7 +1094,7 @@ const Medicines = () => {
 
             alert(
                 error.message ||
-                "Failed to create restock order."
+                    "Failed to create restock order."
             );
         }
     };
@@ -883,44 +1107,58 @@ const Medicines = () => {
         useMemo(() => {
             return medicines.filter(
                 (medicine) => {
-
                     const searchValue =
                         search
                             .toLowerCase()
                             .trim();
 
+                    const medicineName =
+                        String(
+                            medicine.medicine_name ||
+                                ""
+                        ).toLowerCase();
+
+                    const genericName =
+                        String(
+                            medicine.generic_name ||
+                                ""
+                        ).toLowerCase();
+
+                    const brandName =
+                        String(
+                            medicine.brand_name ||
+                                ""
+                        ).toLowerCase();
+
+                    const sku =
+                        String(
+                            medicine.sku ||
+                                ""
+                        ).toLowerCase();
+
+                    const barcode =
+                        String(
+                            medicine.barcode ||
+                                ""
+                        ).toLowerCase();
+
                     const matchesSearch =
                         !searchValue ||
-                        medicine
-                            .medicine_name
-                            ?.toLowerCase()
-                            .includes(
-                                searchValue
-                            ) ||
-                        medicine
-                            .generic_name
-                            ?.toLowerCase()
-                            .includes(
-                                searchValue
-                            ) ||
-                        medicine
-                            .brand_name
-                            ?.toLowerCase()
-                            .includes(
-                                searchValue
-                            ) ||
-                        medicine
-                            .sku
-                            ?.toLowerCase()
-                            .includes(
-                                searchValue
-                            ) ||
-                        medicine
-                            .barcode
-                            ?.toLowerCase()
-                            .includes(
-                                searchValue
-                            );
+                        medicineName.includes(
+                            searchValue
+                        ) ||
+                        genericName.includes(
+                            searchValue
+                        ) ||
+                        brandName.includes(
+                            searchValue
+                        ) ||
+                        sku.includes(
+                            searchValue
+                        ) ||
+                        barcode.includes(
+                            searchValue
+                        );
 
                     const matchesCategory =
                         !categoryFilter ||
@@ -953,8 +1191,7 @@ const Medicines = () => {
                         "critical"
                     ) {
                         matchesStock =
-                            quantity <=
-                            20;
+                            quantity <= 50;
                     }
 
                     if (
@@ -962,10 +1199,8 @@ const Medicines = () => {
                         "low"
                     ) {
                         matchesStock =
-                            quantity >
-                                20 &&
-                            quantity <=
-                                50;
+                            quantity >= 51 &&
+                            quantity <= 100;
                     }
 
                     if (
@@ -973,8 +1208,7 @@ const Medicines = () => {
                         "normal"
                     ) {
                         matchesStock =
-                            quantity >
-                            50;
+                            quantity >= 101;
                     }
 
                     return (
@@ -1023,6 +1257,46 @@ const Medicines = () => {
         stockFilter,
     ]);
 
+    useEffect(() => {
+        if (
+            currentPage >
+            totalPages
+        ) {
+            setCurrentPage(
+                totalPages
+            );
+        }
+    }, [
+        currentPage,
+        totalPages,
+    ]);
+
+    // Keep active page visible.
+    useEffect(() => {
+        const container =
+            pageNumbersRef.current;
+
+        if (!container) {
+            return;
+        }
+
+        const activeButton =
+            container.querySelector(
+                `[data-page="${currentPage}"]`
+            );
+
+        if (activeButton) {
+            activeButton.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest",
+                inline: "center",
+            });
+        }
+    }, [
+        currentPage,
+        totalPages,
+    ]);
+
     // =========================================================
     // PRINT
     // =========================================================
@@ -1047,7 +1321,9 @@ const Medicines = () => {
                 }`}
             >
 
-                {/* HEADER */}
+                {/* =================================================
+                    HEADER
+                ================================================= */}
 
                 <div className="px-7 pt-7">
 
@@ -1067,9 +1343,8 @@ const Medicines = () => {
                         </div>
 
                         <button
-                            onClick={
-                                handleAdd
-                            }
+                            type="button"
+                            onClick={handleAdd}
                             className="flex items-center gap-2 rounded-[7px] bg-[#00549a] px-4 py-2 text-[12px] font-semibold text-white shadow-sm transition hover:bg-[#00447e]"
                         >
                             <span className="text-[16px] leading-none">
@@ -1124,20 +1399,31 @@ const Medicines = () => {
                                     </option>
 
                                     {categories.map(
-                                        (category) => (
-                                            <option
-                                                key={
-                                                    category.category_id
-                                                }
-                                                value={
-                                                    category.category_id
-                                                }
-                                            >
-                                                {
-                                                    category.category_name
-                                                }
-                                            </option>
-                                        )
+                                        (category) => {
+                                            const categoryId =
+                                                category.category_id ??
+                                                category.id;
+
+                                            const categoryName =
+                                                category.category_name ??
+                                                category.name ??
+                                                "Unnamed Category";
+
+                                            return (
+                                                <option
+                                                    key={
+                                                        categoryId
+                                                    }
+                                                    value={
+                                                        categoryId
+                                                    }
+                                                >
+                                                    {
+                                                        categoryName
+                                                    }
+                                                </option>
+                                            );
+                                        }
                                     )}
 
                                 </select>
@@ -1165,20 +1451,31 @@ const Medicines = () => {
                                     </option>
 
                                     {suppliers.map(
-                                        (supplier) => (
-                                            <option
-                                                key={
-                                                    supplier.supplier_id
-                                                }
-                                                value={
-                                                    supplier.supplier_id
-                                                }
-                                            >
-                                                {
-                                                    supplier.supplier_name
-                                                }
-                                            </option>
-                                        )
+                                        (supplier) => {
+                                            const supplierId =
+                                                supplier.supplier_id ??
+                                                supplier.id;
+
+                                            const supplierName =
+                                                supplier.supplier_name ??
+                                                supplier.name ??
+                                                "Unnamed Supplier";
+
+                                            return (
+                                                <option
+                                                    key={
+                                                        supplierId
+                                                    }
+                                                    value={
+                                                        supplierId
+                                                    }
+                                                >
+                                                    {
+                                                        supplierName
+                                                    }
+                                                </option>
+                                            );
+                                        }
                                     )}
 
                                 </select>
@@ -1224,9 +1521,11 @@ const Medicines = () => {
                             </div>
 
                             <button
+                                type="button"
                                 onClick={() =>
                                     setShowMoreFilters(
-                                        !showMoreFilters
+                                        (previous) =>
+                                            !previous
                                     )
                                 }
                                 className={`flex h-[34px] items-center justify-center gap-1 rounded-[5px] border px-3 text-[11px] font-medium ${
@@ -1254,6 +1553,7 @@ const Medicines = () => {
                                     </span>
 
                                     <button
+                                        type="button"
                                         onClick={() => {
                                             setSearch("");
                                             setCategoryFilter("");
@@ -1274,7 +1574,9 @@ const Medicines = () => {
 
                 </div>
 
-                {/* TABLE */}
+                {/* =================================================
+                    TABLE
+                ================================================= */}
 
                 <div className="px-7 pt-4">
 
@@ -1360,6 +1662,14 @@ const Medicines = () => {
                                                         medicine
                                                     );
 
+                                                const isSelected =
+                                                    Number(
+                                                        selectedMedicine?.medicine_id
+                                                    ) ===
+                                                    Number(
+                                                        medicine.medicine_id
+                                                    );
+
                                                 return (
                                                     <tr
                                                         key={
@@ -1371,8 +1681,7 @@ const Medicines = () => {
                                                             )
                                                         }
                                                         className={`cursor-pointer border-b border-[#e7ebf1] transition hover:bg-[#f8fbff] ${
-                                                            selectedMedicine?.medicine_id ===
-                                                            medicine.medicine_id
+                                                            isSelected
                                                                 ? "bg-[#f2f7fc]"
                                                                 : ""
                                                         }`}
@@ -1469,6 +1778,7 @@ const Medicines = () => {
                                                             <div className="flex items-center justify-center gap-3">
 
                                                                 <button
+                                                                    type="button"
                                                                     title="Edit"
                                                                     onClick={() =>
                                                                         handleEdit(
@@ -1481,6 +1791,7 @@ const Medicines = () => {
                                                                 </button>
 
                                                                 <button
+                                                                    type="button"
                                                                     title="More"
                                                                     onClick={() =>
                                                                         setSelectedMedicine(
@@ -1509,7 +1820,7 @@ const Medicines = () => {
 
                         </div>
 
-                        {/* FOOTER */}
+                        {/* PAGINATION */}
 
                         <div className="flex items-center justify-between border-t border-[#e3e8ef] px-3 py-2.5">
 
@@ -1540,6 +1851,7 @@ const Medicines = () => {
                             <div className="flex items-center gap-1">
 
                                 <button
+                                    type="button"
                                     disabled={
                                         currentPage ===
                                         1
@@ -1553,42 +1865,66 @@ const Medicines = () => {
                                                 )
                                         )
                                     }
-                                    className="flex h-[24px] w-[24px] items-center justify-center rounded border border-[#e1e6ed] text-[#98a2b3] disabled:opacity-50"
+                                    className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded border border-[#e1e6ed] text-[12px] text-[#667085] transition hover:border-[#00549a] hover:text-[#00549a] disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     ‹
                                 </button>
 
-                                {Array.from(
-                                    {
-                                        length: Math.min(
-                                            totalPages,
-                                            3
-                                        ),
-                                    },
-                                    (_, index) =>
-                                        index + 1
-                                ).map(
-                                    (page) => (
-                                        <button
-                                            key={page}
-                                            onClick={() =>
-                                                setCurrentPage(
-                                                    page
-                                                )
-                                            }
-                                            className={`flex h-[24px] w-[24px] items-center justify-center rounded text-[9px] font-medium ${
-                                                currentPage ===
-                                                page
-                                                    ? "bg-[#00549a] text-white"
-                                                    : "border border-[#e1e6ed] bg-white text-[#667085]"
-                                            }`}
-                                        >
-                                            {page}
-                                        </button>
-                                    )
-                                )}
+                                <div
+                                    ref={
+                                        pageNumbersRef
+                                    }
+                                    className="w-[108px] shrink-0 overflow-x-auto"
+                                    style={{
+                                        scrollbarWidth:
+                                            "thin",
+                                    }}
+                                    title="Scroll to view more pages"
+                                >
+
+                                    <div className="flex w-max items-center gap-1">
+
+                                        {Array.from(
+                                            {
+                                                length: totalPages,
+                                            },
+                                            (_, index) =>
+                                                index + 1
+                                        ).map(
+                                            (page) => (
+                                                <button
+                                                    key={
+                                                        page
+                                                    }
+                                                    type="button"
+                                                    data-page={
+                                                        page
+                                                    }
+                                                    onClick={() =>
+                                                        setCurrentPage(
+                                                            page
+                                                        )
+                                                    }
+                                                    className={`flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded text-[9px] font-medium transition ${
+                                                        currentPage ===
+                                                        page
+                                                            ? "bg-[#00549a] text-white"
+                                                            : "border border-[#e1e6ed] bg-white text-[#667085] hover:border-[#00549a] hover:text-[#00549a]"
+                                                    }`}
+                                                >
+                                                    {
+                                                        page
+                                                    }
+                                                </button>
+                                            )
+                                        )}
+
+                                    </div>
+
+                                </div>
 
                                 <button
+                                    type="button"
                                     disabled={
                                         currentPage ===
                                         totalPages
@@ -1602,7 +1938,7 @@ const Medicines = () => {
                                                 )
                                         )
                                     }
-                                    className="flex h-[24px] w-[24px] items-center justify-center rounded border border-[#e1e6ed] text-[#667085] disabled:opacity-50"
+                                    className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded border border-[#e1e6ed] text-[12px] text-[#667085] transition hover:border-[#00549a] hover:text-[#00549a] disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     ›
                                 </button>
@@ -1610,32 +1946,6 @@ const Medicines = () => {
                             </div>
 
                         </div>
-
-                    </div>
-
-                </div>
-
-                {/* FOOTER */}
-
-                <div className="flex items-center justify-between px-7 py-5 text-[8px] text-[#8a94a5]">
-
-                    <span>
-                        © 2026 MediStock IMS v2.4.1
-                    </span>
-
-                    <div className="flex gap-5">
-
-                        <span>
-                            Support Center
-                        </span>
-
-                        <span>
-                            Privacy Policy
-                        </span>
-
-                        <span>
-                            Terms of Service
-                        </span>
 
                     </div>
 
@@ -1659,12 +1969,13 @@ const Medicines = () => {
                             </h2>
 
                             <button
+                                type="button"
                                 onClick={() =>
                                     setSelectedMedicine(
                                         null
                                     )
                                 }
-                                className="text-[#667085]"
+                                className="text-[#667085] transition hover:text-[#17233c]"
                             >
                                 <CloseIcon />
                             </button>
@@ -1679,7 +1990,7 @@ const Medicines = () => {
                                     <MedicineIcon />
                                 </div>
 
-                                <div>
+                                <div className="min-w-0">
 
                                     <h3 className="text-[15px] font-bold text-[#17233c]">
 
@@ -1693,12 +2004,24 @@ const Medicines = () => {
 
                                     </h3>
 
-                                    {isLowStock(
+                                    {getStockStatus(
                                         selectedMedicine
-                                    ) && (
+                                    ) !==
+                                        "Normal" && (
 
-                                        <span className="mt-1 inline-block rounded-[3px] bg-[#fee2e2] px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.4px] text-[#dc2626]">
-                                            Critical Stock
+                                        <span
+                                            className={`mt-1 inline-block rounded-[3px] px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-[0.4px] ${
+                                                getStockStatus(
+                                                    selectedMedicine
+                                                ) ===
+                                                "Critical"
+                                                    ? "bg-[#fee2e2] text-[#dc2626]"
+                                                    : "bg-[#fef3c7] text-[#a16207]"
+                                            }`}
+                                        >
+                                            {getStockStatus(
+                                                selectedMedicine
+                                            )}
                                         </span>
 
                                     )}
@@ -1724,6 +2047,16 @@ const Medicines = () => {
                                     <span className="ml-1 text-[9px] font-medium text-[#7b8799]">
                                         Units
                                     </span>
+
+                                </p>
+
+                                <p className="mt-1 text-[8px] text-[#8a94a5]">
+
+                                    Stock Status:{" "}
+
+                                    {getStockStatus(
+                                        selectedMedicine
+                                    )}
 
                                 </p>
 
@@ -1858,6 +2191,13 @@ const Medicines = () => {
                                 />
 
                                 <Detail
+                                    label="Dosage"
+                                    value={
+                                        selectedMedicine.dosage
+                                    }
+                                />
+
+                                <Detail
                                     label="Dosage Form"
                                     value={
                                         selectedMedicine.dosage_form
@@ -1889,39 +2229,38 @@ const Medicines = () => {
 
                         </div>
 
-                        {/* =================================================
-                            BUTTONS
-                        ================================================= */}
+                        {/* BUTTONS */}
 
                         <div className="border-t border-[#dfe5ee] bg-white p-3">
 
                             <div className="flex gap-2">
 
                                 <button
+                                    type="button"
                                     onClick={
                                         handlePrintLabel
                                     }
-                                    className="flex-1 rounded-[6px] border border-[#00549a] bg-white py-2 text-[9px] font-semibold text-[#00549a] hover:bg-[#f0f6fc]"
+                                    className="flex-1 rounded-[6px] border border-[#00549a] bg-white py-2 text-[9px] font-semibold text-[#00549a] transition hover:bg-[#f0f6fc]"
                                 >
                                     Print Label
                                 </button>
 
                                 <button
+                                    type="button"
                                     onClick={() =>
                                         handleRestock(
                                             selectedMedicine
                                         )
                                     }
-                                    className="flex-1 rounded-[6px] bg-[#00549a] py-2 text-[9px] font-semibold text-white hover:bg-[#00447e]"
+                                    className="flex-1 rounded-[6px] bg-[#00549a] py-2 text-[9px] font-semibold text-white transition hover:bg-[#00447e]"
                                 >
                                     Restock Now
                                 </button>
 
                             </div>
 
-                            {/* DELETE BUTTON */}
-
                             <button
+                                type="button"
                                 onClick={() =>
                                     handleDelete(
                                         selectedMedicine.medicine_id
@@ -1964,11 +2303,12 @@ const Medicines = () => {
                         </div>
 
                         <button
+                            type="button"
                             onClick={() => {
                                 setShowForm(false);
                                 resetForm();
                             }}
-                            className="text-[#667085]"
+                            className="text-[#667085] transition hover:text-[#17233c]"
                         >
                             <CloseIcon />
                         </button>
@@ -2141,6 +2481,35 @@ const Medicines = () => {
 
                             </div>
 
+                            <div className="grid grid-cols-2 gap-3">
+
+                                <Input
+                                    label="Batch Number"
+                                    name="batch_number"
+                                    value={
+                                        form.batch_number
+                                    }
+                                    onChange={
+                                        handleChange
+                                    }
+                                />
+
+                                <Input
+                                    label="Expiry Date"
+                                    name="expiry_date"
+                                    type="date"
+                                    value={
+                                        form.expiry_date
+                                    }
+                                    onChange={
+                                        handleChange
+                                    }
+                                />
+
+                            </div>
+
+                            {/* CATEGORY */}
+
                             <Select
                                 label="Category"
                                 name="category_id"
@@ -2150,15 +2519,22 @@ const Medicines = () => {
                                 onChange={
                                     handleChange
                                 }
+                                required
                                 options={categories.map(
                                     (category) => ({
                                         value:
-                                            category.category_id,
+                                            category.category_id ??
+                                            category.id,
+
                                         label:
-                                            category.category_name,
+                                            category.category_name ??
+                                            category.name ??
+                                            "Unnamed Category",
                                     })
                                 )}
                             />
+
+                            {/* SUPPLIER */}
 
                             <Select
                                 label="Supplier"
@@ -2169,15 +2545,22 @@ const Medicines = () => {
                                 onChange={
                                     handleChange
                                 }
+                                required
                                 options={suppliers.map(
                                     (supplier) => ({
                                         value:
-                                            supplier.supplier_id,
+                                            supplier.supplier_id ??
+                                            supplier.id,
+
                                         label:
-                                            supplier.supplier_name,
+                                            supplier.supplier_name ??
+                                            supplier.name ??
+                                            "Unnamed Supplier",
                                     })
                                 )}
                             />
+
+                            {/* LOCATION */}
 
                             <Select
                                 label="Storage Location"
@@ -2191,12 +2574,18 @@ const Medicines = () => {
                                 options={locations.map(
                                     (location) => ({
                                         value:
-                                            location.location_id,
+                                            location.location_id ??
+                                            location.id,
+
                                         label:
-                                            location.location_name,
+                                            location.location_name ??
+                                            location.name ??
+                                            "Unnamed Location",
                                     })
                                 )}
                             />
+
+                            {/* STATUS */}
 
                             <Select
                                 label="Status"
@@ -2272,7 +2661,7 @@ const Medicines = () => {
 
                                 <button
                                     type="submit"
-                                    className="flex-1 rounded-[6px] bg-[#00549a] py-2.5 text-[10px] font-semibold text-white hover:bg-[#00447e]"
+                                    className="flex-1 rounded-[6px] bg-[#00549a] py-2.5 text-[10px] font-semibold text-white transition hover:bg-[#00447e]"
                                 >
                                     {editingId
                                         ? "Update Medicine"
@@ -2285,7 +2674,7 @@ const Medicines = () => {
                                         setShowForm(false);
                                         resetForm();
                                     }}
-                                    className="rounded-[6px] bg-[#eef1f5] px-5 py-2.5 text-[10px] font-semibold text-[#475467] hover:bg-[#e2e6ec]"
+                                    className="rounded-[6px] bg-[#eef1f5] px-5 py-2.5 text-[10px] font-semibold text-[#475467] transition hover:bg-[#e2e6ec]"
                                 >
                                     Cancel
                                 </button>
@@ -2344,6 +2733,7 @@ const Select = ({
     value,
     onChange,
     options,
+    ...props
 }) => (
     <div>
 
@@ -2355,6 +2745,7 @@ const Select = ({
             name={name}
             value={value}
             onChange={onChange}
+            {...props}
             className="h-[32px] w-full rounded-[5px] border border-[#d6deeb] bg-white px-3 text-[10px] outline-none focus:border-[#00549a]"
         >
 
@@ -2459,7 +2850,6 @@ const TimelineRow = ({
 // =============================================================
 
 const UsageChart = () => {
-
     const bars = [
         42,
         58,

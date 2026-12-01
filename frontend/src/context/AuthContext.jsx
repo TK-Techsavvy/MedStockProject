@@ -1,7 +1,9 @@
 import React, {
     createContext,
+    useCallback,
     useContext,
     useEffect,
+    useRef,
     useState
 } from "react";
 
@@ -11,6 +13,20 @@ import React, {
 // ============================================================
 
 const AuthContext = createContext(null);
+
+
+// ============================================================
+// SESSION SETTINGS
+// ============================================================
+
+const SESSION_TIMEOUT_MS =
+    30 * 60 * 1000;
+
+const LAST_ACTIVITY_KEY =
+    "medistock_last_activity";
+
+const ACTIVITY_THROTTLE_MS =
+    1000;
 
 
 // ============================================================
@@ -70,6 +86,14 @@ const AuthProvider = ({ children }) => {
 
 
     // ========================================================
+    // SESSION ACTIVITY REFERENCE
+    // ========================================================
+
+    const lastActivityRef =
+        useRef(0);
+
+
+    // ========================================================
     // APPLY THEME GLOBALLY
     // ========================================================
 
@@ -86,6 +110,7 @@ const AuthProvider = ({ children }) => {
         } else {
 
             root.classList.remove("dark");
+
         }
 
     }, [theme]);
@@ -98,6 +123,7 @@ const AuthProvider = ({ children }) => {
     useEffect(() => {
 
         if (!user?.userId) {
+
             return;
         }
 
@@ -131,8 +157,9 @@ const AuthProvider = ({ children }) => {
                 ) {
 
                     const savedTheme =
-                        data.settings.theme ||
-                        "Light";
+                        data.settings.theme === "Dark"
+                            ? "Dark"
+                            : "Light";
 
 
                     setTheme(savedTheme);
@@ -163,25 +190,41 @@ const AuthProvider = ({ children }) => {
     // CHANGE THEME
     // ========================================================
 
-    const changeTheme = (newTheme) => {
+    const changeTheme = useCallback((newTheme) => {
 
-        setTheme(newTheme);
+        const normalizedTheme =
+            newTheme === "Dark"
+                ? "Dark"
+                : "Light";
+
+
+        setTheme(normalizedTheme);
+
 
         localStorage.setItem(
             "theme",
-            newTheme
+            normalizedTheme
         );
-    };
+
+    }, []);
 
 
     // ========================================================
     // LOGIN
     // ========================================================
 
-    const login = (
+    const login = useCallback((
         userData,
         authToken
     ) => {
+
+        const now =
+            Date.now();
+
+
+        lastActivityRef.current =
+            now;
+
 
         setUser(userData);
 
@@ -198,25 +241,50 @@ const AuthProvider = ({ children }) => {
             "token",
             authToken
         );
-    };
+
+
+        // Start a fresh 30-minute inactivity period
+        localStorage.setItem(
+            LAST_ACTIVITY_KEY,
+            String(now)
+        );
+
+    }, []);
 
 
     // ========================================================
     // LOGOUT
     // ========================================================
 
-    const logout = () => {
+    const logout = useCallback(() => {
 
         setUser(null);
 
         setToken(null);
 
 
-        localStorage.removeItem("user");
+        lastActivityRef.current =
+            0;
 
-        localStorage.removeItem("token");
 
-        localStorage.removeItem("theme");
+        localStorage.removeItem(
+            "user"
+        );
+
+
+        localStorage.removeItem(
+            "token"
+        );
+
+
+        localStorage.removeItem(
+            LAST_ACTIVITY_KEY
+        );
+
+
+        localStorage.removeItem(
+            "theme"
+        );
 
 
         document.documentElement.classList.remove(
@@ -225,7 +293,380 @@ const AuthProvider = ({ children }) => {
 
 
         setTheme("Light");
-    };
+
+    }, []);
+
+
+    // ========================================================
+    // 30-MINUTE INACTIVITY SESSION TIMEOUT
+    // ========================================================
+
+    useEffect(() => {
+
+        if (!user || !token) {
+
+            return undefined;
+        }
+
+
+        let timeoutId = null;
+
+
+        // ====================================================
+        // GET LAST ACTIVITY
+        // ====================================================
+
+        const getLastActivity = () => {
+
+            const stored =
+                Number(
+                    localStorage.getItem(
+                        LAST_ACTIVITY_KEY
+                    )
+                );
+
+
+            if (
+                Number.isFinite(stored) &&
+                stored > 0
+            ) {
+
+                lastActivityRef.current =
+                    stored;
+
+
+                return stored;
+            }
+
+
+            // If an existing session has no activity
+            // timestamp, start the timer now.
+
+            const now =
+                Date.now();
+
+
+            localStorage.setItem(
+                LAST_ACTIVITY_KEY,
+                String(now)
+            );
+
+
+            lastActivityRef.current =
+                now;
+
+
+            return now;
+        };
+
+
+        // ====================================================
+        // CHECK SESSION
+        // ====================================================
+
+        const checkSession = () => {
+
+            if (timeoutId) {
+
+                clearTimeout(
+                    timeoutId
+                );
+
+                timeoutId = null;
+            }
+
+
+            const lastActivity =
+                getLastActivity();
+
+
+            const inactiveFor =
+                Date.now() -
+                lastActivity;
+
+
+            // ----------------------------------------------
+            // SESSION EXPIRED
+            // ----------------------------------------------
+
+            if (
+                inactiveFor >=
+                SESSION_TIMEOUT_MS
+            ) {
+
+                console.warn(
+                    "MediStock session expired after 30 minutes of inactivity."
+                );
+
+
+                logout();
+
+
+                return;
+            }
+
+
+            // ----------------------------------------------
+            // SCHEDULE NEXT CHECK
+            // ----------------------------------------------
+
+            const remaining =
+                SESSION_TIMEOUT_MS -
+                inactiveFor;
+
+
+            timeoutId =
+                setTimeout(
+                    checkSession,
+                    Math.max(
+                        1000,
+                        remaining
+                    )
+                );
+        };
+
+
+        // ====================================================
+        // REGISTER USER ACTIVITY
+        // ====================================================
+
+        const handleActivity = () => {
+
+            const now =
+                Date.now();
+
+
+            const previous =
+                lastActivityRef.current ||
+                Number(
+                    localStorage.getItem(
+                        LAST_ACTIVITY_KEY
+                    )
+                ) ||
+                now;
+
+
+            // ----------------------------------------------
+            // DO NOT REVIVE AN EXPIRED SESSION
+            // ----------------------------------------------
+
+            if (
+                now - previous >=
+                SESSION_TIMEOUT_MS
+            ) {
+
+                checkSession();
+
+                return;
+            }
+
+
+            // ----------------------------------------------
+            // LIMIT EXCESSIVE STORAGE WRITES
+            // ----------------------------------------------
+
+            if (
+                now - previous <
+                ACTIVITY_THROTTLE_MS
+            ) {
+
+                return;
+            }
+
+
+            // ----------------------------------------------
+            // UPDATE ACTIVITY
+            // ----------------------------------------------
+
+            lastActivityRef.current =
+                now;
+
+
+            localStorage.setItem(
+                LAST_ACTIVITY_KEY,
+                String(now)
+            );
+
+
+            // Restart the inactivity timer
+
+            checkSession();
+        };
+
+
+        // ====================================================
+        // CHECK WHEN TAB BECOMES VISIBLE
+        // ====================================================
+
+        const handleVisibilityChange = () => {
+
+            if (
+                document.visibilityState ===
+                "visible"
+            ) {
+
+                checkSession();
+            }
+        };
+
+
+        // ====================================================
+        // SYNCHRONISE MULTIPLE TABS
+        // ====================================================
+
+        const handleStorageChange = (event) => {
+
+            // ----------------------------------------------
+            // ACTIVITY UPDATED IN ANOTHER TAB
+            // ----------------------------------------------
+
+            if (
+                event.key ===
+                    LAST_ACTIVITY_KEY &&
+                event.newValue
+            ) {
+
+                const updatedActivity =
+                    Number(
+                        event.newValue
+                    );
+
+
+                if (
+                    Number.isFinite(
+                        updatedActivity
+                    )
+                ) {
+
+                    lastActivityRef.current =
+                        updatedActivity;
+
+
+                    checkSession();
+                }
+            }
+
+
+            // ----------------------------------------------
+            // LOGOUT FROM ANOTHER TAB
+            // ----------------------------------------------
+
+            if (
+                event.key === "token" &&
+                !event.newValue
+            ) {
+
+                logout();
+            }
+        };
+
+
+        // ====================================================
+        // USER ACTIVITY EVENTS
+        // ====================================================
+
+        const activityEvents = [
+
+            "mousemove",
+
+            "mousedown",
+
+            "keydown",
+
+            "scroll",
+
+            "touchstart",
+
+            "click"
+
+        ];
+
+
+        activityEvents.forEach(
+            (eventName) => {
+
+                window.addEventListener(
+                    eventName,
+                    handleActivity,
+                    {
+                        passive: true
+                    }
+                );
+
+            }
+        );
+
+
+        // ====================================================
+        // VISIBILITY EVENT
+        // ====================================================
+
+        document.addEventListener(
+            "visibilitychange",
+            handleVisibilityChange
+        );
+
+
+        // ====================================================
+        // STORAGE EVENT
+        // ====================================================
+
+        window.addEventListener(
+            "storage",
+            handleStorageChange
+        );
+
+
+        // ====================================================
+        // START SESSION TIMER
+        // ====================================================
+
+        checkSession();
+
+
+        // ====================================================
+        // CLEANUP
+        // ====================================================
+
+        return () => {
+
+            if (timeoutId) {
+
+                clearTimeout(
+                    timeoutId
+                );
+            }
+
+
+            activityEvents.forEach(
+                (eventName) => {
+
+                    window.removeEventListener(
+                        eventName,
+                        handleActivity
+                    );
+
+                }
+            );
+
+
+            document.removeEventListener(
+                "visibilitychange",
+                handleVisibilityChange
+            );
+
+
+            window.removeEventListener(
+                "storage",
+                handleStorageChange
+            );
+        };
+
+    }, [
+        user,
+        token,
+        logout
+    ]);
 
 
     // ========================================================
@@ -250,11 +691,14 @@ const AuthProvider = ({ children }) => {
 
     return (
 
-        <AuthContext.Provider value={value}>
+        <AuthContext.Provider
+            value={value}
+        >
 
             {children}
 
         </AuthContext.Provider>
+
     );
 };
 
@@ -265,7 +709,9 @@ const AuthProvider = ({ children }) => {
 
 export const useAuth = () => {
 
-    return useContext(AuthContext);
+    return useContext(
+        AuthContext
+    );
 };
 
 

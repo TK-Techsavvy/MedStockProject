@@ -1,213 +1,160 @@
 import React from "react";
-import {
-    Navigate,
-    useLocation
-} from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
 
-import { useAuth } from "../context/AuthContext";
+const PAGE_PERMISSIONS = {
 
+    Dashboard: {
+        Administrator: "full",
+        Pharmacist: "view",
+        "Inventory Manager": "view",
+        "Procurement Officer": "view",
+        Auditor: "view",
+        Customer: "none",
+    },
 
-const ProtectedRoutes = ({
-    children,
-    allowedRoles = [],
-    requiredRole = []
-}) => {
+    Medicines: {
+        Administrator: "full",
+        Pharmacist: "full",
+        "Inventory Manager": "full",
+        "Procurement Officer": "view",
+        Auditor: "view",
+        Customer: "none",
+    },
 
-    const location = useLocation();
+    Suppliers: {
+        Administrator: "full",
+        Pharmacist: "view",
+        "Inventory Manager": "view",
+        "Procurement Officer": "full",
+        Auditor: "view",
+        Customer: "none",
+    },
 
-    const {
-        user,
-        token,
-        loading
-    } = useAuth();
+    Transactions: {
+        Administrator: "full",
+        Pharmacist: "full",
+        "Inventory Manager": "full",
+        "Procurement Officer": "view",
+        Auditor: "view",
+        Customer: "none",
+    },
 
+    Orders: {
+        Administrator: "full",
+        Pharmacist: "view",
+        "Inventory Manager": "view",
+        "Procurement Officer": "full",
+        Auditor: "view",
+        Customer: "none",
+    },
 
-    // =========================================================
-    // LOADING
-    // =========================================================
+    Reports: {
+        Administrator: "full",
+        Pharmacist: "view",
+        "Inventory Manager": "view",
+        "Procurement Officer": "view",
+        Auditor: "full",
+        Customer: "none",
+    },
 
-    if (loading) {
+    Users: {
+        Administrator: "full",
+    },
 
-        return (
-            <div className="flex min-h-screen items-center justify-center bg-[#f8faff]">
+    Customers: {
+        Administrator: "full",
+    },
 
-                <div className="text-center">
+    AuditLogs: {
+        Administrator: "full",
+        Auditor: "full",
+    },
 
-                    <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-[#dbe5f0] border-t-[#00549a]" />
+    Settings: {
+        Administrator: "full",
+        Pharmacist: "full",
+        "Inventory Manager": "full",
+        "Procurement Officer": "full",
+        Auditor: "full",
+        Customer: "full",
+    },
 
-                    <p className="mt-3 text-[11px] text-[#69758b]">
-                        Loading...
-                    </p>
-
-                </div>
-
-            </div>
-        );
+    "Customer Store": {
+        Customer: "full",
     }
+};
 
-
-    // =========================================================
-    // NOT LOGGED IN
-    // =========================================================
-
-    if (!user || !token) {
-
-        return (
-            <Navigate
-                to="/login"
-                state={{
-                    from: location.pathname
-                }}
-                replace
-            />
-        );
-    }
-
-
-    // =========================================================
-    // GET USER ROLE
-    // =========================================================
-
-    const userRole = String(user?.role || "")
+const normalize = (value) =>
+    String(value || "")
         .trim()
         .toLowerCase();
 
+export const hasPagePermission = (role, page) => {
 
-    // =========================================================
-    // INVALID ROLE
-    // =========================================================
+    const permissions = PAGE_PERMISSIONS[page];
 
-    if (!userRole) {
+    if (!permissions) return false;
 
+    const match = Object.keys(permissions).find(
+        r => normalize(r) === normalize(role)
+    );
+
+    return !!match;
+};
+
+const ProtectedRoutes = ({ children, page }) => {
+
+    const location = useLocation();
+
+    const { user, loading } = useAuth();
+
+    const token = localStorage.getItem("token");
+
+    if (loading) {
         return (
-            <Unauthorized
-                message="Your account does not have a valid role."
+            <div className="flex items-center justify-center min-h-screen">
+                Loading...
+            </div>
+        );
+    }
+
+    if (!user || !token) {
+        return (
+            <Navigate
+                to="/login"
+                replace
+                state={{ from: location }}
             />
         );
     }
 
+    if (page) {
 
-    // =========================================================
-    // DETERMINE REQUIRED ROLES
-    // =========================================================
-
-    const rolesToCheck =
-        requiredRole.length > 0
-            ? requiredRole
-            : allowedRoles;
-
-
-    // =========================================================
-    // NORMALIZE ALLOWED ROLES
-    // =========================================================
-
-    const normalizedRoles = rolesToCheck
-        .map(role =>
-            String(role || "")
-                .trim()
-                .toLowerCase()
-        )
-        .filter(Boolean);
-
-
-    // =========================================================
-    // ROLE CHECK
-    // =========================================================
-
-    if (
-        normalizedRoles.length > 0 &&
-        !normalizedRoles.includes(userRole)
-    ) {
-
-        return (
-            <Unauthorized
-                message="You do not have permission to access this page."
-                role={user.role}
-            />
+        const allowed = hasPagePermission(
+            user.role,
+            page
         );
+
+        if (!allowed) {
+
+            return (
+                <div className="flex items-center justify-center min-h-screen">
+                    <div>
+                        <h2 className="text-xl font-bold">
+                            Access Denied
+                        </h2>
+
+                        <p>
+                            You do not have permission to access this page.
+                        </p>
+                    </div>
+                </div>
+            );
+        }
     }
-
-
-    // =========================================================
-    // AUTHORIZED
-    // =========================================================
 
     return children;
 };
-
-
-// =============================================================
-// UNAUTHORIZED PAGE
-// =============================================================
-
-const Unauthorized = ({
-    message,
-    role
-}) => {
-
-    const handleGoBack = () => {
-
-        if (window.history.length > 1) {
-            window.history.back();
-        } else {
-            window.location.href = "/";
-        }
-    };
-
-
-    return (
-        <div className="flex min-h-screen items-center justify-center bg-[#f8faff] px-5">
-
-            <div className="w-full max-w-md rounded-[10px] border border-[#dfe5ef] bg-white p-8 text-center shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-
-                {/* ICON */}
-
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#fff1f2]">
-
-                    <svg
-                        className="h-5 w-5 text-[#dc2626]"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                    >
-                        <path d="M12 9v4" />
-                        <path d="M12 17h.01" />
-                        <path d="M10.3 3.8 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z" />
-                    </svg>
-
-                </div>
-
-
-                <h1 className="mt-4 text-[18px] font-bold text-[#17233c]">
-                    Unauthorized
-                </h1>
-
-
-                <p className="mt-2 text-[11px] leading-5 text-[#69758b]">
-                    {message}
-                </p>
-
-
-                {role && (
-                    <p className="mt-2 text-[10px] text-[#98a2b3]">
-                        Current role: {role}
-                    </p>
-                )}
-
-
-                <button
-                    onClick={handleGoBack}
-                    className="mt-6 rounded-[6px] bg-[#00549a] px-5 py-2 text-[10px] font-semibold text-white transition hover:bg-[#00447e]"
-                >
-                    Go Back
-                </button>
-
-            </div>
-
-        </div>
-    );
-};
-
 
 export default ProtectedRoutes;

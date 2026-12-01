@@ -1,1 +1,377 @@
 @import "tailwindcss";
+
+/* ============================================================
+   MEDISTOCK THEME
+   Light = white/light interface
+   Dark  = dark interface with white/grey text and graph bars
+   ============================================================ */
+
+:root {
+    color-scheme: light;
+
+    --app-bg: #ffffff;
+    --app-surface: #ffffff;
+    --app-surface-soft: #f8fafc;
+    --app-border: #e1e7ef;
+    --app-border-soft: #e8edf3;
+
+    --app-text: #17233c;
+    --app-text-secondary: #667085;
+    --app-text-muted: #98a2b3;
+
+    --medistock-accent: #00549a;
+    --medistock-accent-hover: #00447e;
+    --medistock-accent-light: #eaf3ff;
+    --medistock-accent-border: #b9d7f0;
+}
+
+html,
+body,
+#root {
+    min-height: 100%;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--app-bg);
+    color: var(--app-text);
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* ============================================================
+   LIGHT MODE
+   ============================================================ */
+
+html:not(.dark) body,
+html:not(.dark) #root {
+    background-color: #ffffff !important;
+    color: #17233c;
+}
+
+/* ============================================================
+   DARK MODE
+   ============================================================ */
+
+html.dark {
+    color-scheme: dark;
+
+    /* Dark background */
+    --app-bg: #0b0d10;
+    --app-surface: #14171b;
+    --app-surface-soft: #1b1f24;
+
+    /* Dark borders */
+    --app-border: #2b3037;
+    --app-border-soft: #252a31;
+
+    /* White and grey text */
+    --app-text: #ffffff;
+    --app-text-secondary: #c1c5cb;
+    --app-text-muted: #8b919a;
+}
+
+html.dark,
+html.dark body,
+html.dark #root {
+    background-color: var(--app-bg) !important;
+    color: var(--app-text) !important;
+}
+
+/* ============================================================
+   DARK MODE BACKGROUNDS
+   ============================================================ */
+
+html.dark .bg-white,
+html.dark [class*="bg-[#fff"],
+html.dark [class*="bg-[#faf"],
+html.dark [class*="bg-[#f8"],
+html.dark [class*="bg-[#f7"],
+html.dark [class*="bg-[#f6"],
+html.dark [class*="bg-[#f5"],
+html.dark [class*="bg-[#f4"],
+html.dark [class*="bg-[#f3"],
+html.dark [class*="bg-[#f2"],
+html.dark [class*="bg-[#f1"],
+html.dark [class*="bg-[#f0"],
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+    background-color: var(--app-surface) !important;
+}
+
+html.dark .bg-slate-200,
+html.dark .bg-slate-300,
+html.dark [class*="bg-[#e"],
+html.dark [class*="bg-[#d"] {
+    background-color: var(--app-surface-soft) !important;
+}
+
+/* Soft blue areas become dark grey */
+html.dark .bg-blue-50,
+html.dark .bg-blue-100,
+html.dark [class*="bg-[#eaf3ff"],
+html.dark [class*="bg-[#edf4ff"],
+html.dark [class*="bg-[#e8f1f8"],
+html.dark [class*="bg-[#e9f2fa"] {
+    background-color: #20252b !important;
+}
+
+/* ============================================================
+   DARK MODE BORDERS
+   ============================================================ */
+
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark [class*="border-[#d"],
+html.dark [class*="border-[#e"] {
+    border-color: var(--app-border) !important;
+}
+
+/* ============================================================
+   DARK MODE TEXT
+   ============================================================ */
+
+/* Main / heading text = WHITE */
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-slate-600,
+html.dark [class*="text-[#17233c"],
+html.dark [class*="text-[#1c293d"],
+html.dark [class*="text-[#344054"],
+html.dark [class*="text-[#26344d"] {
+    color: #ffffff !important;
+}
+
+/* Secondary text = LIGHT GREY */
+html.dark .text-slate-500,
+html.dark .text-slate-400,
+html.dark [class*="text-[#667085"],
+html.dark [class*="text-[#687286"],
+html.dark [class*="text-[#718096"],
+html.dark [class*="text-[#8993a4"],
+html.dark [class*="text-[#8b95a7"],
+html.dark [class*="text-[#98a2b3"],
+html.dark [class*="text-[#a1aab8"] {
+    color: #b7bcc4 !important;
+}
+
+/* White text remains white */
+html.dark .text-white {
+    color: #ffffff !important;
+}
+
+/* ============================================================
+   DARK MODE INPUTS
+   ============================================================ */
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+    background-color: #101318 !important;
+    color: #ffffff !important;
+    border-color: var(--app-border) !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+    color: #858b94 !important;
+}
+
+html.dark option {
+    background-color: #14171b;
+    color: #ffffff;
+}
+
+/* ============================================================
+   DARK MODE SIDEBAR
+   ============================================================ */
+
+html.dark aside {
+    background-color: #101318 !important;
+    border-color: var(--app-border) !important;
+    color: #ffffff !important;
+}
+
+html.dark aside [class*="border-[#e"] {
+    border-color: var(--app-border) !important;
+}
+
+html.dark aside [class*="text-[#17233c"] {
+    color: #ffffff !important;
+}
+
+html.dark aside [class*="text-[#667085"],
+html.dark aside [class*="text-[#8b95a7"],
+html.dark aside [class*="text-[#a1aab8"] {
+    color: #b7bcc4 !important;
+}
+
+html.dark aside a:hover,
+html.dark aside button:hover {
+    background-color: #1d2228 !important;
+}
+
+/* Active sidebar item */
+html.dark aside a.bg-\[\#e9f2fa\] {
+    background-color: #262b31 !important;
+    color: #ffffff !important;
+}
+
+/* ============================================================
+   DARK MODE CARDS / SHADOWS
+   ============================================================ */
+
+html.dark .shadow-sm,
+html.dark .shadow-md,
+html.dark .shadow-lg,
+html.dark .shadow-xl {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Selected Light/Dark appearance button */
+html.dark button.bg-white {
+    background-color: #292e35 !important;
+    color: #ffffff !important;
+}
+
+html.dark .bg-slate-100 {
+    background-color: #1b1f24 !important;
+}
+
+/* ============================================================
+   ACCENT COLOUR SUPPORT
+   ============================================================ */
+
+[class*="bg-[#00549a]"] {
+    background-color: var(--medistock-accent) !important;
+}
+
+[class*="text-[#00549a]"] {
+    color: var(--medistock-accent) !important;
+}
+
+[class*="border-[#00549a]"] {
+    border-color: var(--medistock-accent) !important;
+}
+
+[class*="focus:border-[#00549a]"]:focus {
+    border-color: var(--medistock-accent) !important;
+}
+
+[class*="focus:ring-[#00549a]"]:focus {
+    --tw-ring-color: var(--medistock-accent) !important;
+}
+
+[class*="hover:text-[#00549a]"]:hover {
+    color: var(--medistock-accent-hover) !important;
+}
+
+[class*="hover:bg-[#00447e]"]:hover,
+[class*="hover:bg-[#00447d]"]:hover,
+[class*="hover:bg-[#00457e]"]:hover {
+    background-color: var(--medistock-accent-hover) !important;
+}
+
+[class*="peer-checked:bg-[#00549a]"] {
+    background-color: var(--medistock-accent) !important;
+}
+
+/* ============================================================
+   DARK MODE GRAPH COLOURS
+   ============================================================ */
+
+/* Stock In bars = WHITE */
+html.dark
+svg[aria-label="Interactive stock movement chart"]
+rect[fill="#00549a"] {
+    fill: #ffffff !important;
+}
+
+/* Stock Out bars = GREY */
+html.dark
+svg[aria-label="Interactive stock movement chart"]
+rect[fill="#cbd7e6"] {
+    fill: #858b94 !important;
+}
+
+/* Graph grid lines = dark grey */
+html.dark
+svg[aria-label="Interactive stock movement chart"]
+line[stroke="#edf1f5"] {
+    stroke: #343a42 !important;
+}
+
+html.dark
+svg[aria-label="Interactive stock movement chart"]
+line[stroke="#cfd7e2"] {
+    stroke: #555c65 !important;
+}
+
+/* Graph numbers / labels = grey */
+html.dark
+svg[aria-label="Interactive stock movement chart"]
+text[fill="#9aa3b2"] {
+    fill: #b7bcc4 !important;
+}
+
+/* ============================================================
+   INVENTORY TREND GRAPH
+   ============================================================ */
+
+/* Grid */
+html.dark
+svg[aria-label="Interactive inventory trend chart"]
+line[stroke="#edf1f5"] {
+    stroke: #343a42 !important;
+}
+
+html.dark
+svg[aria-label="Interactive inventory trend chart"]
+line[stroke="#cfd7e2"] {
+    stroke: #555c65 !important;
+}
+
+/* Numbers */
+html.dark
+svg[aria-label="Interactive inventory trend chart"]
+text[fill="#9aa3b2"] {
+    fill: #b7bcc4 !important;
+}
+
+/* Trend line = white */
+html.dark
+svg[aria-label="Interactive inventory trend chart"]
+path[stroke="#00549a"] {
+    stroke: #ffffff !important;
+}
+
+/* Trend area = subtle grey */
+html.dark
+svg[aria-label="Interactive inventory trend chart"]
+path[fill="#eaf3ff"] {
+    fill: #252a30 !important;
+}
+
+/* ============================================================
+   GRAPH TOOLTIP
+   ============================================================ */
+
+html.dark
+svg[aria-label="Interactive stock movement chart"]
+rect[fill="#26344d"],
+html.dark
+svg[aria-label="Interactive inventory trend chart"]
+rect[fill="#26344d"] {
+    fill: #30353c !important;
+}
+
+html.dark
+svg[aria-label="Interactive stock movement chart"]
+text[fill="#dceeff"],
+html.dark
+svg[aria-label="Interactive inventory trend chart"]
+text[fill="#dceeff"] {
+    fill: #c7ccd3 !important;
+}
