@@ -4,6 +4,7 @@ import React, {
 } from "react";
 
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL } from "../utils/api";
 
 
 const AdminCustomers = () => {
@@ -52,7 +53,7 @@ const AdminCustomers = () => {
 
             const response =
                 await fetch(
-                    "http://localhost:5000/api/customer",
+                    `${API_BASE_URL}/customer`,
                     {
                         method: "GET",
 
@@ -127,7 +128,7 @@ const AdminCustomers = () => {
 
             const response =
                 await fetch(
-                    `http://localhost:5000/api/customer/${customerId}`,
+                    `${API_BASE_URL}/customer/${customerId}`,
                     {
                         method: "GET",
 

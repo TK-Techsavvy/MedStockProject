@@ -5,6 +5,7 @@ import React, {
 } from "react";
 
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL } from "../utils/api";
 import { useNavigate } from "react-router-dom";
 
 
@@ -20,7 +21,7 @@ const Dashboard = () => {
 
 
     const API_URL =
-        "http://localhost:5000/api";
+        API_BASE_URL;
 
 
     const [stats, setStats] = useState({

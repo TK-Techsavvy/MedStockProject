@@ -6,9 +6,10 @@ import React, {
 } from "react";
 
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL } from "../utils/api";
 
 const API_URL =
-    "http://localhost:5000/api/suppliers";
+    `${API_BASE_URL}/suppliers`;
 
 const Suppliers = () => {
     const { user, token } = useAuth();

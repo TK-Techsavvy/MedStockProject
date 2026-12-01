@@ -10,8 +10,9 @@ import {
 } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL } from "../utils/api";
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = API_BASE_URL;
 
 const Customers = () => {
 

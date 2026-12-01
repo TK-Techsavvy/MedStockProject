@@ -7,6 +7,8 @@ import React, {
     useState
 } from "react";
 
+import { API_BASE_URL } from "../utils/api";
+
 
 // ============================================================
 // AUTH CONTEXT
@@ -133,7 +135,7 @@ const AuthProvider = ({ children }) => {
             try {
 
                 const response = await fetch(
-                    `http://localhost:5000/api/settings/${user.userId}`
+                    `${API_BASE_URL}/settings/${user.userId}`
                 );
 
 

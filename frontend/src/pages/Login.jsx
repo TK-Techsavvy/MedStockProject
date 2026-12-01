@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../utils/api";
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -56,7 +57,7 @@ const Login = () => {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/login",
+        `${API_BASE_URL}/auth/login`,
         {
           method: "POST",
           headers: {
@@ -322,7 +323,7 @@ const Login = () => {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/customer/register",
+        `${API_BASE_URL}/customer/register`,
         {
           method: "POST",
           headers: {

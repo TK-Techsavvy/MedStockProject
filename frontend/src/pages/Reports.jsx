@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../utils/api";
 import React, {
     useEffect,
     useMemo,
@@ -8,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 
 
 const API_URL =
-    "http://localhost:5000/api/reports";
+    `${API_BASE_URL}/reports`;
 
 
 /* ============================================================

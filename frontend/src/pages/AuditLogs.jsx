@@ -5,6 +5,7 @@ import React, {
 } from "react";
 
 import { useAuth } from "../context/AuthContext";
+import { API_BASE_URL } from "../utils/api";
 
 
 const AuditLogs = () => {
@@ -33,7 +34,7 @@ const AuditLogs = () => {
                 localStorage.getItem("token");
 
             const response = await fetch(
-                "http://localhost:5000/api/auth/audit-logs?limit=500",
+                `${API_BASE_URL}/auth/audit-logs?limit=500`,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`

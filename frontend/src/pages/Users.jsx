@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { API_BASE_URL } from "../utils/api";
 
 const Users = () => {
     const [users, setUsers] = useState([]);
@@ -33,7 +34,7 @@ const Users = () => {
     const fetchUsers = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/users"
+                `${API_BASE_URL}/users`
             );
 
             const data = await response.json();
@@ -49,7 +50,7 @@ const Users = () => {
     const fetchRoles = async () => {
         try {
             const response = await fetch(
-                "http://localhost:5000/api/users/roles"
+                `${API_BASE_URL}/users/roles`
             );
 
             const data = await response.json();
@@ -93,8 +94,8 @@ const Users = () => {
 
         try {
             const url = editingUser
-                ? `http://localhost:5000/api/users/${editingUser.user_id}`
-                : "http://localhost:5000/api/users";
+                ? `${API_BASE_URL}/users/${editingUser.user_id}`
+                : `${API_BASE_URL}/users`;
 
             const method = editingUser ? "PUT" : "POST";
 
@@ -158,7 +159,7 @@ const Users = () => {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/users/${id}`,
+                `${API_BASE_URL}/users/${id}`,
                 {
                     method: "DELETE"
                 }
@@ -192,7 +193,7 @@ const Users = () => {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/users/${user.user_id}`,
+                `${API_BASE_URL}/users/${user.user_id}`,
                 {
                     method: "PUT",
                     headers: {
@@ -256,7 +257,7 @@ const Users = () => {
 
         try {
             const response = await fetch(
-                `http://localhost:5000/api/users/${roleUser.user_id}`,
+                `${API_BASE_URL}/users/${roleUser.user_id}`,
                 {
                     method: "PUT",
                     headers: {

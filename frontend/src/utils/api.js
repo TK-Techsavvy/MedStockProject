@@ -1,4 +1,15 @@
-const API_BASE_URL = "http://localhost:5000/api";
+/* =========================================================
+   API CONFIGURATION
+========================================================= */
+
+const API_BASE_URL = (
+    import.meta.env.VITE_API_URL ||
+    (
+        import.meta.env.PROD
+            ? "https://medstockproject.onrender.com/api"
+            : "http://localhost:5000/api"
+    )
+).trim().replace(/\/+$/, "");
 
 
 /* =========================================================
@@ -60,8 +71,13 @@ export const apiFetch = async (
        URL
     ===================================================== */
 
+    const normalizedEndpoint =
+        endpoint.startsWith("/")
+            ? endpoint
+            : `/${endpoint}`;
+
     const url =
-        `${API_BASE_URL}${endpoint}`;
+        `${API_BASE_URL}${normalizedEndpoint}`;
 
 
     let response;
@@ -113,7 +129,7 @@ export const apiFetch = async (
 
         const error =
             new Error(
-                "Unable to connect to the MediStock backend. Please make sure the backend is running on port 5000."
+                "Unable to connect to the MediStock backend. Please check your internet connection and ensure the server is available."
             );
 
 

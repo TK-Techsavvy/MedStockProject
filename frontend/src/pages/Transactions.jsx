@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { API_BASE_URL } from "../utils/api";
 
 const Transactions = () => {
     const [transactions, setTransactions] = useState([]);
@@ -20,7 +21,7 @@ const Transactions = () => {
             setError("");
 
             const response = await fetch(
-                "http://localhost:5000/api/transactions"
+                `${API_BASE_URL}/transactions`
             );
 
             if (!response.ok) {
